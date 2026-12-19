@@ -48,7 +48,7 @@ Keep prompt-only export useful to people who already like their terminal appeara
 
 ## Website appearance
 
-The site follows the system color scheme by default. The header menu saves Light, Dark or System under `shellcoat.siteTheme`. This preference, the cobalt interface accents and the seven-rib scallop shell mark in `src/shellcoat.svg` are browser-only. The header and favicon share one inline asset for offline use. Custom menus and the color editor live in `src/controls.tsx`. Swatches, RGB sliders and six-digit hex values update the draft immediately. Reset restores the color from when the picker opened.
+The site follows the system color scheme by default. The header menu saves Light, Dark or System under `shellcoat.siteTheme`. This preference, the ink and ivory interface accents and the layered terminal window mark in `src/shellcoat.svg` are browser-only. The header and favicon share one inline asset for offline use. Colors come from tokens at the top of `src/style.css`: warm neutrals, an ink or ivory accent, muted icons and small radii (10px cards, 6px controls). The preview backdrop is a neutral dot grid with a faint glow taken from the palette's path color. The desktop layout puts Prompt order and Appearance in a 320px sidebar and the preview with the inspector beside it. Tags mark which settings export to Zsh and which to Ghostty. Custom menus and the color editor live in `src/controls.tsx`. Swatches, RGB sliders and six-digit hex values update the draft immediately. Reset restores the color from when the picker opened.
 
 ## Current implementation and limits
 
@@ -60,7 +60,7 @@ The editor opens the saved project or Everyday Git in Glacier. Examples preview 
 - `themes/` contains the original palettes and reset defaults. `tests/fixtures/` freezes the three originals and a modified draft. Tests compare expanded Zsh text with preview segments across repository states and failure recovery.
 - `src/style.css` controls the responsive layout and browser artwork. `standalone.mjs` embeds built assets into dist/Shellcoat.html.
 
-Timing, editable scenarios, drag-and-drop, a right prompt and general edit history remain future work. Browser storage for local files varies by browser and file location. Keep a JSON backup.
+Prompt order uses a drag handle per row (pointer, pen and touch) that also accepts ArrowUp and ArrowDown and announces the new position. Timing, editable scenarios, a right prompt and general edit history remain future work. Browser storage for local files varies by browser and file location. Keep a JSON backup.
 
 ## Scope and decisions
 

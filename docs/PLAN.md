@@ -65,7 +65,7 @@ Keep simulated context separate from saved settings. Use a typed union for compo
 
 ## Milestone 2 — behavior and simulation
 
-Add editable path, branch, staged, unstaged, untracked, conflicts, exit code, duration and SSH fixtures. Add timing with preexec and precmd and configurable thresholds. Capture the previous status before any other prompt work. Test zero, exact threshold and above threshold. Add drag-and-drop, keyboard ordering, direct preview selection, multiline and right prompt. Support undo across editor operations.
+Add editable path, branch, staged, unstaged, untracked, conflicts, exit code, duration and SSH fixtures. Add timing with preexec and precmd and configurable thresholds. Capture the previous status before any other prompt work. Test zero, exact threshold and above threshold. Drag-and-drop with keyboard ordering is done (19 December 2026). Add direct preview selection, multiline and right prompt. Support undo across editor operations.
 
 ## Milestone 3 — contextual examples
 

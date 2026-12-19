@@ -8,7 +8,7 @@ Choose **System**, **Light** or **Dark** in the header. System follows your devi
 
 Preview Everyday Git, Minimal or Start empty. Apply an example to replace the composition, or cancel to keep editing. Undo replacement restores the previous draft after applying an example, resetting or importing.
 
-Add, move, duplicate or remove components in Prompt order. Select a row or a visible segment to edit its settings. Use prefixes and suffixes for punctuation that should disappear with a segment. Compare Clean Git, Dirty Git, Directory, Failure and Recovery. The preview uses fictional data and never executes commands.
+Add, duplicate or remove components in Prompt order. Drag a row's handle to reorder it, or focus the handle and press ↑ or ↓. Select a row or a visible segment to edit its settings. Use prefixes and suffixes for punctuation that should disappear with a segment. Compare Clean Git, Dirty Git, Directory, Failure and Recovery. The preview uses fictional data and never executes commands.
 
 Appearance includes Glacier, Matcha and Ember. Selecting a palette updates normal component and terminal colors while keeping prompt behavior and font size. Drafts save locally when supported. The editor migrates the original shellcoat draft to shellcoat.v2 and leaves the old key intact. Export a JSON backup before moving the HTML file or switching browsers.
 

@@ -1,6 +1,6 @@
 import mark from "./shellcoat.svg?inline";
 import { Dropdown, Color } from "./controls.tsx";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
@@ -11,8 +11,7 @@ import {
   Plus,
   SquareTerminal,
   Palette,
-  ChevronUp,
-  ChevronDown,
+  GripVertical,
   Trash2,
   Upload,
   Monitor,
@@ -104,7 +103,10 @@ function Preview({
           ))}
         </div>
       </div>
-      <div className={"stage " + t.name}>
+      <div
+        className="stage"
+        style={{ "--glow": t.path } as CSSProperties}
+      >
         <div
           className="screen"
           style={{
@@ -151,7 +153,7 @@ function Preview({
         </div>
       </div>
       <div className="caption">
-        <span>Simulated · Browser artwork only</span>
+        <span>Simulated data · backdrop is browser-only</span>
         <span>Menlo · {t.size} pt</span>
       </div>
     </section>
@@ -325,7 +327,9 @@ function Export({ t, close }: { t: Project; close: () => void }) {
 function Inspector({ c, edit }: { c: Part; edit: (d: Partial<Part>) => void }) {
   return (
     <aside>
-      <h2>{labels[c.kind]} · Zsh</h2>
+      <h2>
+        {labels[c.kind]} <span className="tag">Zsh</span>
+      </h2>
       <div className="fields">
         <label>
           Enabled
@@ -480,12 +484,38 @@ function App() {
     update(next);
     select(item.id);
   }
-  function move(i: number, by: number) {
+  function move(from: number, to: number) {
+    if (to < 0 || to >= list.length || to === from) return;
     const next = list.slice();
-    next.splice(i, 1);
-    next.splice(i + by, 0, list[i]);
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
     update(next);
   }
+  // Pointer dragging works for mouse, pen and touch. The grip also takes
+  // ArrowUp and ArrowDown so reordering never depends on a pointer.
+  const order = useRef<HTMLOListElement>(null);
+  const [dragging, drag] = useState<string>();
+  function dragTo(y: number) {
+    const rows = Array.from(order.current?.children ?? []);
+    const from = list.findIndex((x) => x.id === dragging);
+    if (from < 0) return;
+    let to = rows.findIndex((row) => {
+      const r = row.getBoundingClientRect();
+      return y < r.top + r.height / 2;
+    });
+    if (to < 0) to = rows.length;
+    if (to > from) to -= 1;
+    move(from, to);
+  }
+  const [announcement, announce] = useState("");
+  const [refocus, focusGrip] = useState<string>();
+  useEffect(() => {
+    if (!refocus) return;
+    order.current
+      ?.querySelector<HTMLButtonElement>(`[data-id="${CSS.escape(refocus)}"] .grip`)
+      ?.focus();
+    focusGrip(undefined);
+  }, [refocus, t]);
   return (
     <>
       <header>
@@ -554,8 +584,13 @@ function App() {
           </p>
         )}
         {warn && <p role="alert">{warn}</p>}
-        <div className="row">
-          <h1>Prompt studio</h1>
+        <div className="row title">
+          <div>
+            <h1>Prompt studio</h1>
+            <p className="lede">
+              Compose a Zsh prompt, preview it with fictional data, then export.
+            </p>
+          </div>
           <div className="row">
             {previous && !example && (
               <button
@@ -569,7 +604,10 @@ function App() {
                 Undo replacement
               </button>
             )}
-            <div className="tabs">
+            <span className="eyebrow" id="start-from">
+              Start from
+            </span>
+            <div className="tabs" role="group" aria-labelledby="start-from">
               {(Object.keys(examples) as Example[]).map((k) => (
                 <button
                   key={k}
@@ -583,7 +621,7 @@ function App() {
           </div>
         </div>
         {example && (
-          <aside className="row">
+          <aside className="row banner">
             <strong>Previewing {examples[example]}</strong>
             <span>Your draft is unchanged.</span>
             <button onClick={() => browse(undefined)}>Cancel</button>
@@ -593,45 +631,89 @@ function App() {
           </aside>
         )}
         <div className="grid">
+          <div className="sidebar">
           <aside>
             <h2>Prompt order</h2>
             {!view.components.length && (
               <p>No components yet. Add a symbol to begin.</p>
             )}
-            <ol>
+            {!example && list.length > 1 && (
+              <p className="hint">Drag the handle to reorder.</p>
+            )}
+            <ol ref={order}>
               {segments(view, scenes[scene]).map((item, i) => (
                 <li
                   key={item.id}
-                  className={!example && item.id === c?.id ? "chosen" : ""}
+                  data-id={item.id}
+                  className={
+                    (!example && item.id === c?.id ? "chosen" : "") +
+                    (dragging === item.id ? " dragging" : "")
+                  }
                 >
+                  {!example && (
+                    <button
+                      className="grip"
+                      aria-label={
+                        "Reorder " +
+                        labels[item.kind] +
+                        ", position " +
+                        (i + 1) +
+                        " of " +
+                        list.length +
+                        ". Use arrow keys to move."
+                      }
+                      onPointerDown={(e) => {
+                        if (e.button !== 0) return;
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        drag(item.id);
+                        select(item.id);
+                      }}
+                      onPointerMove={(e) => dragging && dragTo(e.clientY)}
+                      onPointerUp={() => drag(undefined)}
+                      onPointerCancel={() => drag(undefined)}
+                      onLostPointerCapture={() => drag(undefined)}
+                      onKeyDown={(e) => {
+                        const by =
+                          e.key === "ArrowUp"
+                            ? -1
+                            : e.key === "ArrowDown"
+                              ? 1
+                              : 0;
+                        if (!by) return;
+                        e.preventDefault();
+                        const to = i + by;
+                        if (to < 0 || to >= list.length) return;
+                        move(i, to);
+                        focusGrip(item.id);
+                        announce(
+                          labels[item.kind] +
+                            " moved to position " +
+                            (to + 1) +
+                            " of " +
+                            list.length,
+                        );
+                      }}
+                    >
+                      <GripVertical />
+                    </button>
+                  )}
                   <button
+                    className="pick"
                     disabled={!!example}
                     aria-pressed={!example && item.id === c?.id}
                     onClick={() => select(item.id)}
                   >
                     <i style={{ background: item.color }} />
                     {labels[item.kind]}
+                    {item.hidden && <em>Hidden</em>}
                   </button>
-                  {!example &&
-                    [-1, 1].map((by) => (
-                      <button
-                        key={by}
-                        aria-label={
-                          "Move " +
-                          labels[item.kind] +
-                          " " +
-                          (by < 0 ? "up" : "down")
-                        }
-                        disabled={!list[i + by]}
-                        onClick={() => move(i, by)}
-                      >
-                        {by < 0 ? <ChevronUp /> : <ChevronDown />}
-                      </button>
-                    ))}
                   {item.hidden && <small>{item.hidden}</small>}
                 </li>
               ))}
             </ol>
+            <span className="sr-only" aria-live="polite">
+              {announcement}
+            </span>
             {!example && (
               <>
                 {c && (
@@ -647,7 +729,10 @@ function App() {
                       <Copy />
                       Duplicate
                     </button>
-                    <button onClick={() => update(list.filter((x) => x !== c))}>
+                    <button
+                      className="danger"
+                      onClick={() => update(list.filter((x) => x !== c))}
+                    >
                       <Trash2 />
                       Remove
                     </button>
@@ -663,18 +748,73 @@ function App() {
                     </button>
                   ))}
                 </div>
-                <hr />
+              </>
+            )}
+          </aside>
+          {!example && (
+            <aside>
+              <div className="row heading">
+                <h2>
+                  <Palette />
+                  Appearance
+                </h2>
                 <button
+                  className="quiet"
+                  title={"Reset to " + t.name + " defaults"}
                   onClick={() =>
                     replace(migrate(presets.find((p) => p.name === t.name)!))
                   }
                 >
                   <RotateCcw />
-                  Reset to {t.name} defaults
+                  Reset
                 </button>
-              </>
-            )}
-          </aside>
+              </div>
+              <p className="hint">Keeps order, text and failure colors.</p>
+              <div className="themes">
+                {presets.map((p) => (
+                  <button
+                    key={p.name}
+                    aria-pressed={p.name === t.name}
+                    onClick={() => set(paint(t, p))}
+                  >
+                    <span
+                      className="mini"
+                      style={{ background: p.background, color: p.path }}
+                    >
+                      ~/dev <span style={{ color: p.muted }}>→</span>
+                    </span>
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+              <h3>
+                Terminal <span className="tag">Ghostty</span>
+              </h3>
+              <div className="fields">
+                <Color
+                  label="Text & cursor"
+                  value={t.foreground}
+                  set={(foreground) => set({ ...t, foreground })}
+                />
+                <Color
+                  label="Background"
+                  value={t.background}
+                  set={(background) => set({ ...t, background })}
+                />
+                <Dropdown
+                  label="Font size"
+                  options={Array.from({ length: 9 }, (_, i) => String(12 + i))}
+                  index={t.size - 12}
+                  set={(i) => set({ ...t, size: i + 12 })}
+                />
+                <div className="row">
+                  Cursor shape
+                  <span className="static">Bar only</span>
+                </div>
+              </div>
+            </aside>
+          )}
+          </div>
           <div className="workspace">
             <Preview
               t={view}
@@ -693,55 +833,6 @@ function App() {
             )}
           </div>
         </div>
-        {!example && (
-          <aside>
-            <h2>
-              <Palette />
-              Appearance
-            </h2>
-            <p>
-              Palettes update component colors and Ghostty colors. Failure
-              overrides stay in place.
-            </p>
-            <div className="themes">
-              {presets.map((p) => (
-                <button
-                  key={p.name}
-                  aria-pressed={p.name === t.name}
-                  onClick={() => set(paint(t, p))}
-                >
-                  <span
-                    className="mini"
-                    style={{ background: p.background, color: p.path }}
-                  >
-                    ~/dev <span style={{ color: p.muted }}>→</span>
-                  </span>
-                  {p.name}
-                </button>
-              ))}
-            </div>
-            <h2>Ghostty</h2>
-            <div className="fields">
-              <Color
-                label="Terminal text & cursor"
-                value={t.foreground}
-                set={(foreground) => set({ ...t, foreground })}
-              />
-              <Color
-                label="Background"
-                value={t.background}
-                set={(background) => set({ ...t, background })}
-              />
-              <Dropdown
-                label="Font size"
-                options={Array.from({ length: 9 }, (_, i) => String(12 + i))}
-                index={t.size - 12}
-                set={(i) => set({ ...t, size: i + 12 })}
-              />
-              <span>Cursor shape · Bar only</span>
-            </div>
-          </aside>
-        )}
       </main>
       {open && <Export t={t} close={() => show(false)} />}
     </>
