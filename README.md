@@ -2,7 +2,7 @@
 
 Dress your shell. Shellcoat is a Zsh prompt editor you use like a terminal: type commands into a pretend shell, click any part of the prompt to style it, and copy Zsh you can read before you use it. It runs entirely in the browser, with no account or server.
 
-**[Open Shellcoat →](https://priyadharshan0903.github.io/shellcoat/)** · or open `dist/Shellcoat.html` offline after a build.
+**[Open Shellcoat →](https://priyadharshan0903.github.io/shellcoat/)** · or open `dist/Shellcoat.html` offline after a build. If it helps you, a ⭐ on this repository helps other people find it.
 
 ![Shellcoat: a menu bar, the headline “Dress your shell”, a central terminal showing a two-line prompt with “✗ 1 took 4.2s” on the right after a failing test, the Prompt and Look windows beside it, and a dock of prompt parts](docs/images/desktop.png)
 
@@ -47,6 +47,15 @@ Choose **Export…** (or **Copy Zsh** for the code alone) and select a format. E
 - **Ghostty** provides background, foreground, font size and cursor settings. Review and merge only the settings you want. The preview uses browser fonts and approximate sizing. The decorative backdrop is only part of the website.
 - **JSON** saves the full v2 project. Use Import JSON to restore it. Invalid files leave the current draft intact.
 
+## Privacy
+
+The editor runs in your browser. Your prompt, the pretend terminal and everything you type stay in your browser's local storage and are never sent anywhere.
+
+The hosted site makes at most two network requests, and the offline file and local builds make none:
+
+- **Star count.** The menu bar asks the public GitHub API how many stars the repository has, at most once an hour.
+- **Visit count, if enabled.** When the site is built with a [GoatCounter](https://www.goatcounter.com) code, it counts page views and a few anonymous moments (copied the prompt, opened export, started the tour, clicked star). GoatCounter uses no cookies and does not track people across sites. Visitors with Do Not Track or Global Privacy Control turned on are not counted. The footer says so whenever counting is on.
+
 ## Development
 
 Use Node 22.18+ and npm. From this directory run `npm install`, then `npm run dev`. Run `npm test` with Git and Zsh available. Run `npm run build` for the Vite site and standalone HTML.
@@ -59,11 +68,12 @@ Use Node 22.18+ and npm. From this directory run `npm install`, then `npm run de
 | `src/shell.ts` | The pretend shell behind the terminal |
 | `src/desktop.tsx` | Windows, settings popover, dock, clock and the plain-words summary |
 | `src/tour.tsx` | Full tour and the passive quick start |
+| `src/community.tsx` | Star button, one-time star prompt, optional GoatCounter visit counts |
 | `themes/` | Glacier, Matcha and Ember presets |
 | `tests/` | Expanded Zsh compared with the preview, in disposable shells and Git repositories |
 | `docs/` | Product knowledge base, implementation plan and README images |
 
-Tests run the generated code in `zsh -f` and in temporary Git repositories with your Git configuration disabled. They never touch your shell setup.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to help. Tests run the generated code in `zsh -f` and in temporary Git repositories with your Git configuration disabled. They never touch your shell setup.
 
 ## Deploy with GitHub Pages
 
@@ -71,6 +81,6 @@ Tests run the generated code in `zsh -f` and in temporary Git repositories with 
 2. Push the project to `master`, including `.github/workflows/pages.yml`, the lockfile, themes and test fixtures. Leave `dist/` and `node_modules/` untracked.
 3. Open **Actions → Deploy Shellcoat to GitHub Pages**. Follow the deployment URL after the run succeeds. To redeploy manually, choose **Run workflow** on `master`.
 
-Each push to `master` runs the tests and production build on Ubuntu. Only the standalone HTML is uploaded as `index.html`, so repository subpaths work without a custom Vite base. The workflow uses GitHub’s built-in deployment credentials. A failed test or build leaves the previous deployment in place.
+Each push to `master` runs the tests and production build on Ubuntu, and every pull request runs them too (`.github/workflows/test.yml`). To count visits, create a free [GoatCounter](https://www.goatcounter.com) site and run `gh variable set GOATCOUNTER_CODE --body <your-code>`; the next deploy turns counting on. Only the standalone HTML is uploaded as `index.html`, so repository subpaths work without a custom Vite base. The workflow uses GitHub’s built-in deployment credentials. A failed test or build leaves the previous deployment in place.
 
 Drafts stay in browser storage. To transfer a localhost draft, export JSON locally and import it on the hosted site.

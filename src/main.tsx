@@ -2,6 +2,14 @@ import mark from "./shellcoat.svg?inline";
 import { Dropdown, Color, Menu } from "./controls.tsx";
 import { Tour, type Step } from "./tour.tsx";
 import {
+  StarButton,
+  StarNudge,
+  useStars,
+  startCounting,
+  counting,
+  track,
+} from "./community.tsx";
+import {
   Window,
   Popover,
   Dock,
@@ -845,6 +853,28 @@ function App() {
     setPop({ id: partId, anchor });
   }
   const [copied, setCopied] = useState(false);
+  const stars = useStars();
+  useEffect(() => startCounting(), []);
+  // Ask for a star once, after the prompt has been copied.
+  const [nudge, setNudge] = useState(false);
+  function askForStar() {
+    try {
+      if (localStorage.getItem("shellcoat.starAsked") === "1") return;
+    } catch {
+      return;
+    }
+    setTimeout(() => {
+      if (!document.querySelector(".tour:not(.passive)")) setNudge(true);
+    }, 1400);
+  }
+  function closeNudge() {
+    setNudge(false);
+    try {
+      localStorage.setItem("shellcoat.starAsked", "1");
+    } catch {
+      /* Asked again next visit. */
+    }
+  }
   const [keys, showKeys] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   // First visit: a three-step intro that follows along as people act.
@@ -898,6 +928,7 @@ function App() {
     undefined,
   );
   function startTour() {
+    track("tour");
     before.current = {
       example,
       term,
@@ -1130,6 +1161,8 @@ function App() {
       await navigator.clipboard.writeText(generate(t).Zsh);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      track("copy-zsh");
+      askForStar();
     } catch {
       show(true);
     }
@@ -1426,7 +1459,13 @@ function App() {
           trigger="File"
           items={[
             { text: "Copy Zsh", run: copyZsh },
-            { text: "Export…", run: () => show(true) },
+            {
+              text: "Export…",
+              run: () => {
+                track("export");
+                show(true);
+              },
+            },
             { text: "Import JSON…", run: () => fileInput.current?.click() },
             {
               text: "Reset to defaults",
@@ -1479,16 +1518,7 @@ function App() {
         >
           <Redo2 />
         </button>
-        <a
-          className="icon"
-          href={repo}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Shellcoat on GitHub"
-          title="Shellcoat on GitHub"
-        >
-          <Github />
-        </a>
+        <StarButton stars={stars} />
         <Clock />
       </nav>
       <input
@@ -1555,7 +1585,13 @@ function App() {
               {copied ? <Check /> : <Copy />}
               {copied ? "Copied" : "Copy Zsh"}
             </button>
-            <button disabled={!!example} onClick={() => show(true)}>
+            <button
+              disabled={!!example}
+              onClick={() => {
+                track("export");
+                show(true);
+              }}
+            >
               Export… <ArrowUpRight />
             </button>
             <code className="pill">
@@ -1907,11 +1943,22 @@ function App() {
             Priyadharshan
           </a>
         </span>
+        {counting() && (
+          <a
+            className="quiet"
+            href={repo + "#privacy"}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Anonymous visit count · no cookies
+          </a>
+        )}
         <a href={repo} target="_blank" rel="noopener noreferrer">
           <Github />
           Priyadharshan0903/shellcoat
         </a>
       </footer>
+      {nudge && <StarNudge close={closeNudge} />}
       {editing && (
         <Popover
           anchor={pop!.anchor}

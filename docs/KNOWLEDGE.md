@@ -64,6 +64,6 @@ The site is a dark desktop (see docs/REDESIGN.md): a menu bar, a hero, a typeabl
 
 ## Scope and decisions
 
-The initial target is macOS, Zsh and optional Ghostty settings. The website runs locally without an account or backend. React, TypeScript, Vite, plain CSS, Lucide and npm are in use. Earlier discussion of a pnpm monorepo, xterm.js, Zustand, Tailwind, Go CLI and hosting was exploratory. Introduce dependencies when a specific feature needs them.
+The initial target is macOS, Zsh and optional Ghostty settings. The website runs locally without an account or backend. On the hosted site only, the menu bar fetches the public star count from the GitHub API (cached an hour), a one-time card asks for a star after the first copy, and anonymous GoatCounter visit counts run if the build sets `VITE_GOATCOUNTER` (repository variable `GOATCOUNTER_CODE`); Do Not Track and Global Privacy Control are respected. Without the variable no counting code is built in. React, TypeScript, Vite, plain CSS, Lucide and npm are in use. Earlier discussion of a pnpm monorepo, xterm.js, Zustand, Tailwind, Go CLI and hosting was exploratory. Introduce dependencies when a specific feature needs them.
 
 Longer term, consider aliases, history, completion, navigation, keybindings, plugins, shared examples, other shells and a Go installer with backup and restore. Each requires its own review. There is no published repository, license decision or confirmed public name availability recorded in this handoff.
