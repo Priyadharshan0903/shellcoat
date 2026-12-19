@@ -2,6 +2,15 @@ import mark from "./shellcoat.svg?inline";
 import { Dropdown, Color, Menu } from "./controls.tsx";
 import { Tour, type Step } from "./tour.tsx";
 import {
+  start,
+  run,
+  opening,
+  suggestions,
+  LIMIT,
+  type Shell,
+  type Line,
+} from "./shell.ts";
+import {
   useState,
   useEffect,
   useRef,
@@ -10,6 +19,7 @@ import {
   useLayoutEffect,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -60,38 +70,6 @@ import {
 import "./style.css";
 const presets = [Glacier, Matcha, Ember];
 const formats = ["Zsh", "Ghostty", "JSON"] as const;
-// Fictional preview data. Never exported. Durations are in seconds.
-const cleanRepo: Context = {
-  path: "~/dev/shellcoat",
-  branch: "main",
-  dirty: false,
-  status: 0,
-  duration: 0.2,
-  ssh: false,
-  user: "dev",
-  host: "laptop",
-};
-const dirty: Context = {
-  ...cleanRepo,
-  dirty: true,
-  unstaged: true,
-  duration: 0.1,
-};
-const failed: Context = { ...dirty, status: 1, duration: 4.2 };
-const desk: Context = { ...cleanRepo, path: "~/Desktop", branch: "" };
-// The same checkout on a fictional remote machine.
-const remote: Context = { ...cleanRepo, ssh: true, host: "build-box" };
-const scenes = {
-  Session: failed,
-  Directory: desk,
-  "Clean Git": cleanRepo,
-  "Dirty Git": dirty,
-  Failure: failed,
-  Recovery: dirty,
-  Remote: remote,
-  Custom: failed,
-};
-type Scene = keyof typeof scenes;
 const thresholds = [0, 0.5, 1, 2, 3, 5, 10, 30, 60];
 const seconds = (n: number) => (n ? n + " s" : "Always");
 /** A numeric text field that keeps partial input like "4." while typing. */
@@ -156,7 +134,7 @@ function Simulation({
   return (
     <details className="terminal simulate">
       <summary>
-        Simulated values <span className="tag">Browser only</span>
+        Set values directly <span className="tag">Browser only</span>
       </summary>
       <div className="fields">
         <label>
@@ -231,31 +209,63 @@ function Simulation({
     </details>
   );
 }
+type Entry = { ctx: Context; command: string; output: Line[] };
+/** Replay the opening commands so the terminal starts mid-session. */
+function boot() {
+  let shell = start();
+  const entries: Entry[] = [];
+  for (const command of opening) {
+    const r = run(shell, command);
+    entries.push({ ctx: shell.ctx, command, output: r.output });
+    shell = r.shell;
+  }
+  return { shell, entries };
+}
 function Preview({
   t,
-  scene,
   ctx,
-  set,
+  entries,
+  exec,
+  restart,
   edit,
   select,
 }: {
   t: Project;
-  scene: Scene;
   ctx: Context;
-  set: (s: Scene) => void;
+  entries: Entry[];
+  exec: (command: string) => void;
+  restart: () => void;
   edit: (d: Partial<Context>) => void;
   select?: (id: string) => void;
 }) {
-  // One prompt line: left parts, then the typed command, with the right
-  // side pinned to the far edge of the last line, as Zsh draws RPROMPT.
-  function line(context: Context, command = "", cursor = false) {
+  const [input, setInput] = useState("");
+  const [recall, setRecall] = useState(-1);
+  const field = useRef<HTMLInputElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const typed = entries.map((e) => e.command).filter(Boolean);
+  useEffect(() => {
+    body.current?.scrollTo({ top: body.current.scrollHeight });
+  }, [entries]);
+  const tones = {
+    plain: t.foreground,
+    muted: t.muted,
+    red: "#FF9795",
+    green: "#A6E3A1",
+  };
+  // One prompt line: left parts, then the command, with the right side
+  // pinned to the far edge of the last line, as Zsh draws RPROMPT.
+  function line(context: Context, command: ReactNode) {
     const parts = layout(t, context).filter((c) => !c.hidden);
     const span = (c: (typeof parts)[number]) => (
       <span
         key={c.id}
+        className="seg"
         style={{ fontWeight: c.bold ? 700 : 400, color: c.color }}
         title={labels[c.kind]}
-        onClick={() => select?.(c.id)}
+        onClick={(e) => {
+          e.stopPropagation();
+          select?.(c.id);
+        }}
       >
         {c.value}
       </span>
@@ -266,26 +276,28 @@ function Preview({
         <span className="pl">
           {parts.filter((c) => c.side === "left").map(span)}
           {command}
-          {cursor && <span className="cursor" />}
         </span>
         {right.length > 0 && <span className="pr">{right.map(span)}</span>}
       </div>
     );
   }
-  const out = (text: string) => <div style={{ color: t.muted }}>{text}</div>;
+  function submit(command: string) {
+    exec(command);
+    setInput("");
+    setRecall(-1);
+  }
+  const last = entries.at(-1);
   return (
     <section className="preview">
       <div className="row">
         <h2>
           <SquareTerminal />
-          Live preview
+          Live terminal
         </h2>
-        <Dropdown
-          label="Scenario"
-          options={Object.keys(scenes)}
-          index={Object.keys(scenes).indexOf(scene)}
-          set={(i) => set(Object.keys(scenes)[i] as Scene)}
-        />
+        <button className="quiet" onClick={restart}>
+          <RotateCcw />
+          Restart session
+        </button>
       </div>
       <div className="stage" style={{ "--glow": t.path } as CSSProperties}>
         <div
@@ -295,49 +307,87 @@ function Preview({
             color: t.foreground,
             fontSize: t.size,
           }}
+          onClick={() => field.current?.focus({ preventScroll: true })}
         >
           <div className="bar">
             <i />
-            {ctx.path} — zsh
+            {(ctx.ssh ? ctx.user + "@" + ctx.host + ": " : "") + ctx.path} —
+            zsh
           </div>
-          {scene === "Session" && (
-            <div className="entry">{line(desk, "cd ~/dev/shellcoat")}</div>
-          )}
-          {scene === "Directory" && (
+          <div className="term-body" ref={body}>
+            {entries.map((e, i) => (
+              <div className="entry" key={i}>
+                {line(e.ctx, e.command)}
+                {e.output.map((o, k) => (
+                  <div key={k} style={{ color: tones[o.tone] }}>
+                    {o.text}
+                  </div>
+                ))}
+              </div>
+            ))}
             <div className="entry">
-              {line(desk, "ls")}
-              {out("design notes.md   projects")}
+              {line(
+                ctx,
+                <input
+                  ref={field}
+                  className="term-input"
+                  aria-label="Pretend terminal. Type a command such as help, then press Return."
+                  value={input}
+                  maxLength={LIMIT}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  style={{ width: input.length + 2 + "ch", color: t.foreground }}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      submit(input);
+                    } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                      if (!typed.length) return;
+                      e.preventDefault();
+                      const up = e.key === "ArrowUp";
+                      const next =
+                        recall < 0
+                          ? up
+                            ? typed.length - 1
+                            : -1
+                          : recall + (up ? -1 : 1);
+                      if (next >= typed.length || next < 0) {
+                        setRecall(-1);
+                        setInput("");
+                      } else {
+                        setRecall(Math.max(0, next));
+                        setInput(typed[Math.max(0, next)]);
+                      }
+                    }
+                  }}
+                />,
+              )}
             </div>
-          )}
-          {["Session", "Dirty Git", "Clean Git"].includes(scene) && (
-            <div className="entry">
-              {line(ctx.dirty ? dirty : cleanRepo, "git status -s")}
-              {ctx.dirty && out(" M src/main.tsx")}
-            </div>
-          )}
-          {["Session", "Failure", "Recovery"].includes(scene) && (
-            <div className="entry">
-              {line(dirty, "cat todo.md")}
-              {out("cat: todo.md: No such file or directory")}
-            </div>
-          )}
-          {scene === "Recovery" && (
-            <div className="entry">{line(failed, "true")}</div>
-          )}
-          {scene === "Remote" && (
-            <div className="entry">
-              {line(cleanRepo, "ssh build-box")}
-              {out("Last login: Fri Dec 19 09:12 from laptop")}
-              {line(remote, "git pull")}
-              {out("Already up to date.")}
-            </div>
-          )}
-          <div className="entry">{line(ctx, "", true)}</div>
+          </div>
         </div>
       </div>
-      <div className="caption">
-        <span>Simulated data · backdrop is browser-only</span>
+      <div className="try" aria-label="Commands to try">
+        <span className="eyebrow">Try</span>
+        {suggestions.map((command) => (
+          <button key={command} onClick={() => submit(command)}>
+            {command}
+          </button>
+        ))}
       </div>
+      <div className="caption">
+        <span>
+          Pretend terminal · nothing runs on your computer · backdrop is
+          browser-only
+        </span>
+      </div>
+      <span className="sr-only" aria-live="polite">
+        {last
+          ? last.output.map((o) => o.text).join(". ") || "Done. "
+          : ""}
+      </span>
       <Simulation ctx={ctx} edit={edit} />
     </section>
   );
@@ -730,8 +780,20 @@ function App() {
   }, []);
   const [example, browse] = useState<Example>();
   const [id, select] = useState(t.components[0]?.id);
-  const [scene, setScene] = useState<Scene>("Session");
-  const [custom, setCustom] = useState<Context>(scenes.Custom);
+  // The pretend terminal session. Browser-only; never saved or exported.
+  const [term, setTerm] = useState(boot);
+  const exec = useCallback((command: string) => {
+    setTerm((prev) => {
+      const r = run(prev.shell, command);
+      if (r.clear) return { shell: r.shell, entries: [] };
+      const entry = {
+        ctx: prev.shell.ctx,
+        command: command.slice(0, LIMIT),
+        output: r.output,
+      };
+      return { shell: r.shell, entries: [...prev.entries, entry].slice(-40) };
+    });
+  }, []);
   // Guided tour. It only changes browser-only view state (scenario, example
   // preview, open panels) and puts it back when it ends.
   const [touring, setTouring] = useState(false);
@@ -742,13 +804,17 @@ function App() {
       return true;
     }
   });
-  const before = useRef<{ example?: Example; scene: Scene; sim: boolean }>(
+  const before = useRef<{
+    example?: Example;
+    term: { shell: Shell; entries: Entry[] };
+    sim: boolean;
+  }>(
     undefined,
   );
   function startTour() {
     before.current = {
       example,
-      scene,
+      term,
       sim: !!document.querySelector<HTMLDetailsElement>(".simulate")?.open,
     };
     browse(undefined);
@@ -759,7 +825,7 @@ function App() {
     const b = before.current;
     if (b) {
       browse(b.example);
-      setScene(b.scene);
+      setTerm(b.term);
       const sim = document.querySelector<HTMLDetailsElement>(".simulate");
       if (sim) sim.open = b.sim;
     }
@@ -834,33 +900,34 @@ function App() {
       },
       {
         target: ".screen",
-        title: "Live preview",
-        enter: () => {
-          draft();
-          setScene("Session");
-        },
+        title: "Type into the terminal",
+        fresh: true,
+        enter: draft,
         body: (
           <p>
-            A simulated terminal. Nothing runs on your machine. Click any
-            highlighted part of the prompt to edit it.
+            A pretend terminal: try <code>touch notes.md</code>,{" "}
+            <code>git add .</code>, <code>false</code> or <code>sleep 5</code>{" "}
+            and watch the prompt react. <code>help</code> lists every command.
+            Nothing runs on your computer. Click any part of the prompt to edit
+            it.
           </p>
         ),
       },
       {
         target: ".preview",
-        title: "Scenarios, now with Remote",
+        title: "Over SSH",
         fresh: true,
         enter: () => {
           panel(false);
           browse("remote");
-          setScene("Remote");
+          exec("ssh build-box");
         },
         body: (
           <p>
-            Switch between situations such as a dirty checkout or a failed
-            command. <b>Remote</b> shows the same folder locally, then over SSH.
-            The tour is previewing <b>Remote work</b> here; your draft is
-            unchanged.
+            The tour ran <code>ssh build-box</code> while previewing{" "}
+            <b>Remote work</b>: user and host appear only in the remote
+            session. <code>exit</code> brings you back. Your draft and your
+            terminal are restored when the tour ends.
           </p>
         ),
       },
@@ -870,15 +937,13 @@ function App() {
         fresh: true,
         enter: () => {
           draft();
-          setScene("Failure");
           panel(true);
         },
         body: (
           <p>
-            Change the path, branch, each kind of Git change, exit code, how
-            long the last command took and SSH. Editing switches to{" "}
-            <b>Custom</b>. These values stay in the browser and are never
-            exported.
+            Prefer setting values directly? Change the path, branch, each kind
+            of Git change, exit code, duration and SSH here. They stay in the
+            browser and are never exported.
           </p>
         ),
       },
@@ -921,17 +986,18 @@ function App() {
         ),
       },
     ];
-  }, []);
-  const ctx = scene === "Custom" ? custom : scenes[scene];
-  // Editing a simulated value copies the visible scenario into Custom.
+  }, [exec]);
+  const ctx = term.shell.ctx;
+  // Simulated values edit the live session directly.
   function simulate(delta: Partial<Context>) {
-    const next = { ...ctx, ...delta };
-    // Outside Git there is nothing to be dirty, matching the real prompt.
-    if (!next.branch) for (const k of changes) next[k] = false;
-    // The dirty marker reflects any of the four kinds of change.
-    next.dirty = changes.some((k) => next[k]);
-    setCustom(next);
-    setScene("Custom");
+    setTerm((prev) => {
+      const next = { ...prev.shell.ctx, ...delta };
+      // Outside Git there is nothing to be dirty, matching the real prompt.
+      if (!next.branch) for (const k of changes) next[k] = false;
+      // The dirty marker reflects any of the four kinds of change.
+      next.dirty = changes.some((k) => next[k]);
+      return { ...prev, shell: { ...prev.shell, ctx: next } };
+    });
   }
   const [open, show] = useState(false);
   const [warn, message] = useState("");
@@ -1468,9 +1534,10 @@ function App() {
           <div className="workspace">
             <Preview
               t={view}
-              scene={scene}
               ctx={ctx}
-              set={setScene}
+              entries={term.entries}
+              exec={exec}
+              restart={() => setTerm(boot())}
               edit={simulate}
               select={example ? undefined : select}
             />

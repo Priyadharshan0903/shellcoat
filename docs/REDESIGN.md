@@ -42,18 +42,19 @@ The current site reads like a settings panel: a list on the left, a preview in a
 - [ ] Merge `feature/look-picker` into `master` (or into this branch) before Phase 3 needs the Look menu.
 
 ### Phase 1 · The terminal you can type into
-- [ ] `src/shell.ts` with commands: `help`, `cd`, `ls`, `pwd`, `cat`, `touch`, `vim`/`nano`/`code <file>`, `echo`, `git status`, `git add`, `git commit`, `git switch -c`, `git merge`, `git merge --abort`, `true`, `false`, `sleep N`, `go test ./...`, `ssh build-box`, `exit`, `clear`. Unknown commands answer `command not found` with a hint.
-- [ ] Each command sets exit status and a simulated duration; `sleep 5` takes 5 s without waiting.
-- [ ] Git state is remembered per repository and survives `cd` out and back.
-- [ ] `ssh build-box` opens a remote session; `exit` returns to the local one.
-- [ ] Terminal shows history and a live input on the current prompt; ↑/↓ recall commands; clicking the terminal focuses the input.
-- [ ] Suggestion chips under the terminal type a command for you (`touch notes.md`, `git add .`, `false`, `sleep 5`, `ssh build-box`, `go test ./...`).
-- [ ] A starting session replaces the Session scenario; the Scenario dropdown is removed.
-- [ ] Simulated values edit the live shell state directly.
-- [ ] Hidden-part hints name a command to try (for example "Nothing staged · try git add .").
-- [ ] Tour updated for the terminal.
-- [ ] Tests: `tests/shell.mjs` covers every command, state round-trips, input as plain data, length limits.
-- [ ] Browser check: typing, history, chips, hints, undo unaffected, phone width.
+- [x] `src/shell.ts` with commands: `help`, `cd`, `ls`, `pwd`, `cat`, `touch`, `vim`/`nano`/`code <file>`, `echo`, `git status`, `git add`, `git commit`, `git switch -c`, `git merge`, `git merge --abort`, `true`, `false`, `sleep N`, `go test ./...`, `ssh build-box`, `exit`, `clear`. Unknown commands answer `command not found` with a hint.
+- [x] Each command sets exit status and a simulated duration; `sleep 5` takes 5 s without waiting.
+- [x] Git state is remembered per repository and survives `cd` out and back.
+- [x] `ssh build-box` opens a remote session; `exit` returns to the local one.
+- [x] Terminal shows history and a live input on the current prompt; ↑/↓ recall commands; clicking the terminal focuses the input.
+- [x] Suggestion chips under the terminal type a command for you (`touch notes.md`, `git add .`, `false`, `sleep 5`, `ssh build-box`, `go test ./...`).
+- [x] A starting session replaces the Session scenario; the Scenario dropdown is removed.
+- [x] Simulated values edit the live shell state directly.
+- [x] Hidden-part hints name a command to try (for example "Nothing staged · try git add .").
+- [x] Tour updated for the terminal.
+- [x] Tests: `tests/shell.mjs` covers every command, state round-trips, input as plain data, length limits.
+- [x] Browser check: typing, history, chips, hints, segment click, undo unaffected, tour restore.
+- [ ] Phone-width check of the terminal input (iOS zooms inputs under 16px).
 
 ### Phase 2 · Edit the prompt in place
 - [ ] Hovering a prompt segment outlines it; clicking opens a floating settings popover next to it.

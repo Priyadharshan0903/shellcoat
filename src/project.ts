@@ -23,10 +23,10 @@ export const structural = (k: Kind) => k === "newline" || k === "right";
 export const changes = ["staged", "unstaged", "untracked", "conflicts"] as const;
 export type Change = (typeof changes)[number];
 const quiet: Record<Change, string> = {
-  staged: "Nothing staged",
-  unstaged: "No unstaged edits",
-  untracked: "No untracked files",
-  conflicts: "No conflicts",
+  staged: "Nothing staged · try git add .",
+  unstaged: "No unstaged edits · try vim README.md",
+  untracked: "No untracked files · try touch notes.md",
+  conflicts: "No conflicts · try git merge feature",
 };
 export const kinds = Object.keys(labels) as Kind[];
 export const examples = {
@@ -341,26 +341,26 @@ export function segments(p: Project, ctx: Context) {
         break;
       case "branch":
         value = ctx.branch;
-        if (!value) hidden ||= "Outside Git · try Clean Git";
+        if (!value) hidden ||= "Outside Git · try cd ~/dev/shellcoat";
         break;
       case "dirty":
-        if (!ctx.dirty) hidden ||= "No changes · try Dirty Git";
+        if (!ctx.dirty) hidden ||= "No changes · try touch notes.md";
         break;
       case "staged":
       case "unstaged":
       case "untracked":
       case "conflicts":
         if (!ctx[c.kind])
-          hidden ||= quiet[c.kind] + " · edit Simulated values";
+          hidden ||= quiet[c.kind];
         break;
       case "exit":
         value = String(ctx.status);
-        if (!ctx.status) hidden ||= "Success · try Failure";
+        if (!ctx.status) hidden ||= "Success · try false";
         break;
       case "host":
         // Zsh %m stops at the first dot, so the preview does too.
         value = (ctx.user ?? "") + "@" + (ctx.host ?? "").split(".")[0];
-        if (!ctx.ssh) hidden ||= "Local session · try Remote";
+        if (!ctx.ssh) hidden ||= "Local session · try ssh build-box";
         break;
       case "newline":
         value = "\n";
@@ -371,11 +371,12 @@ export function segments(p: Project, ctx: Context) {
       case "duration":
         if (ctx.duration === undefined || ctx.duration < 0) {
           value = "";
-          hidden ||= "No command ran";
+          hidden ||= "No command ran · press Return on a command";
         } else {
           value = took(ctx.duration);
           if (ctx.duration < c.threshold)
-            hidden ||= "Under " + c.threshold + "s · edit Simulated values";
+            hidden ||=
+              "Under " + c.threshold + "s · try sleep " + (Math.ceil(c.threshold) + 2);
         }
         break;
     }
