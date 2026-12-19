@@ -1,6 +1,6 @@
 # Contributing to Shellcoat
 
-Thanks for helping. Shellcoat is a small React and TypeScript app that builds Zsh prompts in the browser. Issues and pull requests are welcome.
+Thanks for helping. Shellcoat is a small React and TypeScript app that builds Zsh prompts in the browser. Issues and pull requests are welcome. By contributing you agree that your work is released under the [MIT License](LICENSE).
 
 ## Run it
 

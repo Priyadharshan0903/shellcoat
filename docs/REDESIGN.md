@@ -91,7 +91,7 @@ The current site reads like a settings panel: a list on the left, a preview in a
 - [x] Page description and link previews (Open Graph); `<noscript>` note.
 - [x] Tests run on every pull request (`.github/workflows/test.yml`).
 - [x] CONTRIBUTING.md.
-- [ ] Choose and add a LICENSE.
+- [x] MIT LICENSE added (README, CONTRIBUTING and package.json reference it).
 
 Not done: windows cannot be dragged around (by choice, see Phase 3); drag-and-drop from the dock uses the browser's drag API, which touch screens do not support, so phones add parts by tapping.
 

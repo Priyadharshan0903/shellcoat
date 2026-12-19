@@ -84,3 +84,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to help. Tests run the generated 
 Each push to `master` runs the tests and production build on Ubuntu, and every pull request runs them too (`.github/workflows/test.yml`). To count visits, create a free [GoatCounter](https://www.goatcounter.com) site and run `gh variable set GOATCOUNTER_CODE --body <your-code>`; the next deploy turns counting on. Only the standalone HTML is uploaded as `index.html`, so repository subpaths work without a custom Vite base. The workflow uses GitHub’s built-in deployment credentials. A failed test or build leaves the previous deployment in place.
 
 Drafts stay in browser storage. To transfer a localhost draft, export JSON locally and import it on the hosted site.
+
+## License
+
+[MIT](LICENSE) © 2026 Priyadharshan. Contributions are welcome under the same license; see [CONTRIBUTING.md](CONTRIBUTING.md).
