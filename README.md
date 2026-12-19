@@ -1,22 +1,52 @@
 # Shellcoat
 
-A local visual editor for Zsh prompts and Ghostty colors. Open dist/Shellcoat.html in a modern browser to try the bundled build. No account or server is required.
+A visual editor for Zsh prompts and Ghostty colors. Build your prompt from components, preview it against simulated situations, then export Zsh you can read before you use it. It runs entirely in the browser, with no account or server.
+
+**[Open Shellcoat →](https://priyadharshan0903.github.io/shellcoat/)** · or open `dist/Shellcoat.html` offline after a build.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
+  <img alt="Shellcoat editor: prompt order on the left, a simulated terminal showing a failed 4.2 second command, and the Duration component's settings" src="docs/images/editor-light.png">
+</picture>
+
+## Features
+
+- **Compose a prompt from parts.** Directory, Git branch, dirty marker, staged `+`, unstaged `!`, untracked `?`, conflicts `=`, exit status, command duration, user and host, symbols and literal text. Drag to reorder, or use the keyboard.
+- **Preview before you commit.** A simulated terminal shows the prompt in a clean checkout, a dirty one, after a failure, over SSH, or with values you type yourself. Nothing runs on your machine.
+- **Readable Zsh output.** Each component only adds code when it is enabled. All Git markers share one `git status` call per prompt. Duration uses a `preexec` hook and never shows a stale time.
+- **Ghostty colors** and three palettes (Glacier, Matcha, Ember) that recolor the prompt without changing its behavior.
+- **A guided tour** in the page that walks through each area and marks what is new.
+
+| Same folder, locally and over SSH | Every Git state, simulated |
+| --- | --- |
+| ![Remote scenario: the prompt adds dev@build-box only after ssh](docs/images/remote.png) | ![Simulated values panel with staged and untracked toggles and a 75 second duration](docs/images/simulated.png) |
+| **Guided tour** | **Export with steps to try it safely** |
+| ![The tour highlighting the Add menu and listing new components](docs/images/tour.png) | ![Export dialog showing the generated Zsh code](docs/images/export.png) |
+
+<p align="center"><img src="docs/images/mobile.png" alt="Shellcoat on a phone-width screen" width="260"></p>
 
 ## Try it
 
-Choose **Tour** in the header for a guided walkthrough of the editor. It highlights each area, briefly previews the Remote work example, and puts the scenario and example view back when it ends. Your draft is never changed. Esc closes it; ← and → move between steps.
+Choose **Tour** in the header for a guided walkthrough. It highlights each area, briefly previews the Remote work example, and puts the scenario and example view back when it ends. Your draft is never changed. Esc closes it; ← and → move between steps.
 
 Choose **System**, **Light** or **Dark** in the header. System follows your device. The website preference is saved separately from the terminal palette and stays out of exports.
 
 Preview Everyday Git, Minimal, Remote work or Start empty. Apply an example to replace the composition, or cancel to keep editing. Undo replacement restores the previous draft after applying an example, resetting or importing.
 
-Use **Add** in Prompt order to insert a component. Duplicate or remove the selected one from the icons in its settings header. Drag a row's handle to reorder it, or focus the handle and press ↑ or ↓. Select a row or a visible segment to edit its settings. Use prefixes and suffixes for punctuation that should disappear with a segment. Use the **Scenario** menu to compare Session, Directory, Clean Git, Dirty Git, Failure, Recovery and Remote. Open **Simulated values** to change the path, branch, staged, unstaged, untracked or conflicted files, exit code or how long the last command took; editing switches to the Custom scenario. These values are fictional and never exported. The preview uses fictional data and never executes commands.
+Use **Add** in Prompt order to insert a component. Git markers land after your branch, User & host goes first, and anything else goes before a trailing symbol. Duplicate or remove the selected component from the icons in its settings header. Drag a row's handle to reorder it, or focus the handle and press ↑ or ↓. Select a row or a visible segment to edit its settings. Use prefixes and suffixes for punctuation that should disappear with a segment.
+
+Use the **Scenario** menu to compare Session, Directory, Clean Git, Dirty Git, Failure, Recovery and Remote. Open **Simulated values** to change the path, branch, staged, unstaged, untracked or conflicted files, exit code, how long the last command took, and whether it is an SSH session. Editing switches to the Custom scenario. These values are fictional and never exported.
 
 Appearance includes Glacier, Matcha and Ember. Ghostty colors, font size and cursor sit under **Terminal settings**. Selecting a palette updates normal component and terminal colors while keeping prompt behavior and font size. Drafts save locally when supported. The editor migrates the original shellcoat draft to shellcoat.v2 and leaves the old key intact. Export a JSON backup before moving the HTML file or switching browsers.
 
+## Export
+
 Choose **Export theme** and select a format. Each tab gives numbered steps. Open **View Zsh code**, **View Ghostty settings** or **View JSON data** to inspect the full output before copying or downloading.
 
-- **Zsh** sets the left prompt and a precmd hook. User & host appears only when an SSH variable is set, using Zsh's own `%n@%m`. Git markers (Dirty, Staged, Unstaged, Untracked, Conflicts) share one `git status --porcelain` call per prompt, which skips the untracked scan when no marker needs it. With Duration enabled it also loads zsh/datetime and adds a preexec hook that times each command; set **Show after** to choose the threshold. To test, start a fresh `zsh -f` and paste the reviewed Zsh text there. Use `exit` to return. It enables PROMPT_PERCENT, disables PROMPT_SUBST and PROMPT_BANG and may conflict with an existing theme. With the dirty marker enabled, Git status runs at each prompt and can slow down large repositories.
+- **Zsh** sets the left prompt with a precmd hook. To test, start a fresh `zsh -f` and paste the reviewed code there; `exit` returns you to your usual shell. It enables PROMPT_PERCENT, disables PROMPT_SUBST and PROMPT_BANG and may conflict with an existing theme.
+  - **User & host** appears only when `SSH_CONNECTION`, `SSH_CLIENT` or `SSH_TTY` is set, using Zsh's own `%n@%m`. Exports contain no real names.
+  - **Git markers** (Dirty, Staged, Unstaged, Untracked, Conflicts) share one `git status --porcelain` call per prompt, which skips the untracked scan when no marker needs it. Git status runs at each prompt and can be slow in very large repositories.
+  - **Duration** loads zsh/datetime and adds a preexec hook that times each command. Set **Show after** to choose the threshold.
 - **Ghostty** provides background, foreground, font size and cursor settings. Review and merge only the settings you want. The preview uses browser fonts and approximate sizing. The decorative backdrop is only part of the website.
 - **JSON** saves the full v2 project. Use Import JSON to restore it. Invalid files leave the current draft intact.
 
@@ -24,17 +54,24 @@ Choose **Export theme** and select a format. Each tab gives numbered steps. Open
 
 Use Node 22.18+ and npm. From this directory run `npm install`, then `npm run dev`. Run `npm test` with Git and Zsh available. Run `npm run build` for the Vite site and standalone HTML.
 
-Preset files live in themes/. The React editor is in src/main.tsx. src/project.ts validates projects and renders simulated segments. src/generate.ts generates all three exports. Tests use a disposable Git repository.
+| Path | Purpose |
+| --- | --- |
+| `src/main.tsx` | React editor, scenarios and export dialog |
+| `src/project.ts` | Project schema, validation, migration and simulated segments |
+| `src/generate.ts` | Zsh, Ghostty and JSON output |
+| `src/tour.tsx` | In-page guided tour |
+| `themes/` | Glacier, Matcha and Ember presets |
+| `tests/` | Expanded Zsh compared with the preview, in disposable shells and Git repositories |
+| `docs/` | Product knowledge base, implementation plan and README images |
 
-This is a local web prototype. No CLI or cloud storage is required.
+Tests run the generated code in `zsh -f` and in temporary Git repositories with your Git configuration disabled. They never touch your shell setup.
 
 ## Deploy with GitHub Pages
 
 1. In the GitHub repository, open **Settings → Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-2. Push the project to `main`, including `.github/workflows/pages.yml`, the lockfile, themes and test fixtures. Leave `dist/` and `node_modules/` untracked.
-3. Open **Actions → Deploy Shellcoat to GitHub Pages**. Follow the deployment URL after the run succeeds. To redeploy manually, choose **Run workflow** on `main`.
+2. Push the project to `master`, including `.github/workflows/pages.yml`, the lockfile, themes and test fixtures. Leave `dist/` and `node_modules/` untracked.
+3. Open **Actions → Deploy Shellcoat to GitHub Pages**. Follow the deployment URL after the run succeeds. To redeploy manually, choose **Run workflow** on `master`.
 
-Each push to `main` runs the tests and production build on Ubuntu. Only the standalone HTML is uploaded as `index.html`, so repository subpaths work without a custom Vite base. The workflow uses GitHub’s built-in deployment credentials. A failed test or build leaves the previous deployment in place.
+Each push to `master` runs the tests and production build on Ubuntu. Only the standalone HTML is uploaded as `index.html`, so repository subpaths work without a custom Vite base. The workflow uses GitHub’s built-in deployment credentials. A failed test or build leaves the previous deployment in place.
 
 Drafts stay in browser storage. To transfer a localhost draft, export JSON locally and import it on the hosted site.
-# shellcoat
