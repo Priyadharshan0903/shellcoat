@@ -36,6 +36,8 @@ import {
   labels,
   symbols,
   examples,
+  changes,
+  type Kind,
   type Example,
   type Project,
   type Part,
@@ -52,7 +54,12 @@ const cleanRepo: Context = {
   status: 0,
   duration: 0.2,
 };
-const dirty: Context = { ...cleanRepo, dirty: true, duration: 0.1 };
+const dirty: Context = {
+  ...cleanRepo,
+  dirty: true,
+  unstaged: true,
+  duration: 0.1,
+};
 const failed: Context = { ...dirty, status: 1, duration: 4.2 };
 const desk: Context = { ...cleanRepo, path: "~/Desktop", branch: "" };
 const scenes = {
@@ -146,15 +153,17 @@ function Simulation({
             onChange={(e) => edit({ branch: clean(e.target.value) })}
           />
         </label>
-        <label>
-          Uncommitted changes
-          <input
-            type="checkbox"
-            checked={ctx.dirty}
-            disabled={!ctx.branch}
-            onChange={() => edit({ dirty: !ctx.dirty })}
-          />
-        </label>
+        {changes.map((k) => (
+          <label key={k}>
+            {labels[k]}
+            <input
+              type="checkbox"
+              checked={!!ctx[k]}
+              disabled={!ctx.branch}
+              onChange={() => edit({ [k]: !ctx[k] })}
+            />
+          </label>
+        ))}
         <NumberField
           label="Exit code"
           value={ctx.status}
@@ -622,7 +631,9 @@ function App() {
   function simulate(delta: Partial<Context>) {
     const next = { ...ctx, ...delta };
     // Outside Git there is nothing to be dirty, matching the real prompt.
-    if (!next.branch) next.dirty = false;
+    if (!next.branch) for (const k of changes) next[k] = false;
+    // The dirty marker reflects any of the four kinds of change.
+    next.dirty = changes.some((k) => next[k]);
     setCustom(next);
     setScene("Custom");
   }
@@ -656,6 +667,18 @@ function App() {
     next.splice(index, 0, item);
     update(next);
     select(item.id);
+  }
+  // Where a new component goes: Git markers right after the last Git part,
+  // anything else before a trailing symbol, otherwise at the end.
+  function slot(k: Kind) {
+    const git: Kind[] = ["branch", "dirty", ...changes];
+    if (git.includes(k)) {
+      const after = list.map((c) => git.includes(c.kind)).lastIndexOf(true);
+      if (after >= 0) return after + 1;
+    }
+    return list.at(-1)?.kind === "symbol" && k !== "symbol"
+      ? list.length - 1
+      : list.length;
   }
   function move(from: number, to: number) {
     if (to < 0 || to >= list.length || to === from) return;
@@ -758,20 +781,8 @@ function App() {
         )}
         {warn && <p role="alert">{warn}</p>}
         <div className="row title">
-          <h1>Prompt studio</h1>
+          <h1 className="sr-only">Shellcoat prompt studio</h1>
           <div className="row">
-            {previous && !example && (
-              <button
-                onClick={() => {
-                  set(previous);
-                  select(previous.components[0]?.id);
-                  remember(undefined);
-                }}
-              >
-                <RotateCcw />
-                Undo replacement
-              </button>
-            )}
             <span className="eyebrow" id="start-from">
               Start from
             </span>
@@ -786,6 +797,18 @@ function App() {
                 </button>
               ))}
             </div>
+            {previous && !example && (
+              <button
+                onClick={() => {
+                  set(previous);
+                  select(previous.components[0]?.id);
+                  remember(undefined);
+                }}
+              >
+                <RotateCcw />
+                Undo replacement
+              </button>
+            )}
           </div>
         </div>
         {example && (
@@ -814,14 +837,7 @@ function App() {
                   }
                   items={kinds.map((k) => ({
                     text: labels[k],
-                    // Keep a trailing symbol last so new parts land before it.
-                    run: () =>
-                      insert(
-                        part(t, k),
-                        list.at(-1)?.kind === "symbol" && k !== "symbol"
-                          ? list.length - 1
-                          : list.length,
-                      ),
+                    run: () => insert(part(t, k), slot(k)),
                   }))}
                 />
               )}

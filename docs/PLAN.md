@@ -74,8 +74,11 @@ Done and tested:
 - **Editable simulated values** (Custom scenario): path, branch, uncommitted changes, exit code and last command duration. Browser only and never exported. Clearing the branch also clears changes, matching real Git.
 - v2 drafts saved before Duration load with a default threshold of 3.
 - Drag-and-drop with keyboard ordering.
+- **Split Git status**: Staged (+), Unstaged (!), Untracked (?) and Conflicts (=) components. Every change marker, including Dirty, shares one `git status --porcelain` per prompt; the XY codes are parsed in Zsh (`??` untracked, `DD AU UD UA DU AA UU` conflicts, otherwise X staged and Y unstaged). When neither Dirty nor Untracked is enabled the call adds `-uno` to skip the untracked scan. Tests (tests/gitstatus.mjs) drive a temporary repository with the user's Git config disabled through untracked, staged, staged plus unstaged, committed, unstaged, removed from the index and a real merge conflict, comparing each with the preview. Simulated values has one toggle per kind; Dirty follows any of them, and all clear outside Git.
+- New Git markers are inserted after the last Git component; other new parts go before a trailing symbol.
+- The visible "Prompt studio" heading was removed (kept for screen readers); Start from leads the page.
 
-Remaining in this milestone: staged, unstaged, untracked and conflict fixtures as separate Git components; SSH fixture and user/host component; direct preview selection polish; multiline and right prompt; undo across editor operations.
+Remaining in this milestone: SSH fixture and user/host component; direct preview selection polish; multiline and right prompt; undo across editor operations.
 
 ### Original scope
 
@@ -91,7 +94,7 @@ Test on clean Zsh and Oh My Zsh in isolated environments. Verify readable layout
 
 ## Next session
 
-Finish the offline browser checks above. Continue milestone 2 with split Git status (staged, unstaged, untracked, conflicts) using one `git status --porcelain` call per prompt, then SSH, preserving the v2 migration path and preview parity checks.
+Finish the offline browser checks above. Continue milestone 2 with SSH (user and host shown only in remote sessions, simulated in the preview), then multiline and right prompt, preserving the v2 migration path and preview parity checks.
 
 ### GitHub Pages deployment preparation
 

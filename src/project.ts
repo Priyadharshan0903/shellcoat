@@ -4,12 +4,25 @@ export const labels = {
   directory: "Directory",
   branch: "Git branch",
   dirty: "Dirty marker",
+  staged: "Staged",
+  unstaged: "Unstaged",
+  untracked: "Untracked",
+  conflicts: "Conflicts",
   exit: "Exit status",
   duration: "Duration",
   symbol: "Symbol",
   literal: "Literal text",
 };
 export type Kind = keyof typeof labels;
+/** Markers that each read one part of `git status --porcelain`. */
+export const changes = ["staged", "unstaged", "untracked", "conflicts"] as const;
+export type Change = (typeof changes)[number];
+const quiet: Record<Change, string> = {
+  staged: "Nothing staged",
+  unstaged: "No unstaged edits",
+  untracked: "No untracked files",
+  conflicts: "No conflicts",
+};
 export const kinds = Object.keys(labels) as Kind[];
 export const examples = {
   everyday: "Everyday Git",
@@ -57,7 +70,12 @@ function colorFor(p: Palette, kind: Kind) {
     case "directory":
       return p.path;
     case "dirty":
+    case "unstaged":
       return "#F1B76D";
+    case "staged":
+      return "#A6E3A1";
+    case "conflicts":
+      return "#FF9795";
     case "exit":
       return "#FF9795";
     case "literal":
@@ -91,6 +109,10 @@ export function part(
     threshold: 3,
     text: {
       dirty: "*",
+      staged: "+",
+      unstaged: "!",
+      untracked: "?",
+      conflicts: "=",
       symbol: "→",
       literal: " │ ",
       duration: "",
@@ -261,7 +283,12 @@ export function restore(current: string | null, old: string | null) {
 export type Context = {
   path: string;
   branch: string;
+  /** Any change at all. Kept consistent with the four flags below. */
   dirty: boolean;
+  staged?: boolean;
+  unstaged?: boolean;
+  untracked?: boolean;
+  conflicts?: boolean;
   status: number;
   /** Seconds the previous command ran. Absent when no command ran. */
   duration?: number;
@@ -291,6 +318,13 @@ export function segments(p: Project, ctx: Context) {
         break;
       case "dirty":
         if (!ctx.dirty) hidden ||= "No changes · try Dirty Git";
+        break;
+      case "staged":
+      case "unstaged":
+      case "untracked":
+      case "conflicts":
+        if (!ctx[c.kind])
+          hidden ||= quiet[c.kind] + " · edit Simulated values";
         break;
       case "exit":
         value = String(ctx.status);

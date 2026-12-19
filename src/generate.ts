@@ -1,4 +1,4 @@
-import { valid, type Project, type Part } from "./project.ts";
+import { valid, changes, type Project, type Part } from "./project.ts";
 
 // Quote once for Zsh parsing, double percent signs for the later prompt expansion.
 function quote(s: string) {
@@ -21,6 +21,12 @@ function emit(c: Part) {
       break;
     case "dirty":
       condition = "[[ -n $dirty ]]";
+      break;
+    case "staged":
+    case "unstaged":
+    case "untracked":
+    case "conflicts":
+      condition = "(( " + c.kind + " ))";
       break;
     case "exit":
       value = '"$last"';
@@ -60,6 +66,9 @@ export function generate(t: Project) {
   const active = t.components.filter((c) => c.enabled);
   const branch = active.some((c) => c.kind === "branch");
   const dirty = active.some((c) => c.kind === "dirty");
+  const split = changes.filter((k) => active.some((c) => c.kind === k));
+  // Skip the untracked scan (slow in large trees) unless something shows it.
+  const scan = dirty || split.includes("untracked") ? "" : " -uno";
   const timed = active.some((c) => c.kind === "duration");
   // elapsed stays -1 when no command ran since the last prompt, so an empty
   // Return never shows a stale duration.
@@ -86,10 +95,26 @@ export function generate(t: Project) {
   ref=$(command git symbolic-ref --quiet --short HEAD 2>/dev/null || command git rev-parse --short HEAD 2>/dev/null) || ref=''
   ref=\${ref//\\%/%%}`
       : "") +
-    (dirty
+    (dirty || split.length
       ? `
   local dirty
-  dirty=$(command git status --porcelain 2>/dev/null) || dirty=''`
+  dirty=$(command git status --porcelain${scan} 2>/dev/null) || dirty=''`
+      : "") +
+    // One porcelain call feeds every marker. XY is the two-letter status.
+    (split.length
+      ? `
+  local -i staged=0 unstaged=0 untracked=0 conflicts=0
+  local line xy
+  for line in \${(f)dirty}; do
+    xy=\${line[1,2]}
+    case $xy in
+      '??') untracked=1 ;;
+      DD|AU|UD|UA|DU|AA|UU) conflicts=1 ;;
+      *)
+        [[ \${xy[1]} != ' ' ]] && staged=1
+        [[ \${xy[2]} != ' ' ]] && unstaged=1 ;;
+    esac
+  done`
       : "");
   return {
     Zsh: `# Load after your existing theme. Owns the left prompt.
