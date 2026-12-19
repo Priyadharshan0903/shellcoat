@@ -113,11 +113,27 @@ Test on clean Zsh and Oh My Zsh in isolated environments. Verify readable layout
 - Selecting the current line layout preserves component IDs and history. New lines go on the left. The prompt list distinguishes right-side components and the dock shows common parts first.
 - Focus mode keeps the terminal mounted. Offline Chrome checks covered switching modes, preview safeguards, Long builds, new line placement and undo. Mobile and cross-browser checks remain open.
 
+### Protection against prompt injection · implemented
+
+See the security paragraph in `docs/KNOWLEDGE.md`. Still open: `master` has no branch protection, and workflow actions are pinned to major versions, not commits.
+
+### Help me choose · implemented
+
+Three questions on the page lead to three designs, with no AI needed. Designs go through `readLink` and the shared preview. Tests: `tests/choose.mjs` covers every combination of answers.
+
+### The AI interviews the user · implemented
+
+Edit with AI starts a chat in Claude or ChatGPT, or copies a command for Claude Code or Codex. `llms.txt` holds the questions, three starting moods and the instruction to leave the Zsh to Shellcoat. Describing a change and pasting a reply are still there, closed by default. Tests: `tests/invite.mjs`. Still to verify by hand after publishing: a full interview in each of the four assistants.
+
+### Preview panel · implemented
+
+Previewing an example, link or AI reply replaces Copy Zsh with Use this design and Keep mine, adds a Preview / Yours switch to the terminal and shows What changes in place of Look. People without a design of their own see what the design contains instead. `compare()` in `src/changes.ts` supplies the list and colors.
+
 ### AI opens a design by link · implemented
 
 A user asks their own AI for a prompt and opens the link it returns. Copy for AI asks for a link first, with JSON as the fallback, and `keep=true` lets a link change parts without resetting the user’s settings. Links, the change summary, `llms.txt`, `schema.json` and the fix for saving an untouched default are in place. The Pages workflow publishes both files beside the page at https://priyadharshan0903.github.io/shellcoat/. Tests: `tests/link.mjs`, `tests/guide.mjs`. The Prompt window now uses one line per part, with a button that runs the command that shows a hidden part (`tests/hints.mjs` follows every hint).
 
-Still to verify by hand: links and pasted replies from real Claude and ChatGPT sessions once the site is published, and the cursor and palette in real Ghostty. README screenshots show an older layout. Three or four clickable sample requests under "What should change?" were suggested and not agreed. Consider a local MCP server only if links are not enough. `editor-polish.bundle` is untracked and should stay out of commits.
+Still to verify by hand: links and pasted replies from real Claude and ChatGPT sessions once the site is published, and the cursor and palette in real Ghostty. README screenshots show an older layout. Consider a local MCP server only if links are not enough. `editor-polish.bundle` is untracked and should stay out of commits.
 
 ### Edit with AI and cursor settings · implemented
 

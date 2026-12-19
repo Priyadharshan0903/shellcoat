@@ -282,18 +282,6 @@ aside {
 .options [role="menuitem"] {
   justify-content: start;
 }
-.banner {
-  margin-bottom: 16px;
-  justify-content: start;
-}
-.banner span {
-  color: var(--muted);
-  margin-right: auto;
-}
-.banner strong {
-  font-size: 14px;
-  letter-spacing: 0;
-}
 [role="alert"] {
   background: var(--warn);
   border: 1px solid transparent;
@@ -555,7 +543,8 @@ aside > .row {
 }
 .terminal summary {
   display: flex;
-  align-items: center;
+  /* The tag is smaller, so line up the text and not the boxes. */
+  align-items: baseline;
   gap: 8px;
   cursor: pointer;
   list-style: none;
@@ -571,7 +560,9 @@ aside > .row {
   content: "";
   width: 6px;
   height: 6px;
-  margin-left: auto;
+  align-self: center;
+  /* A turned square is wider than its box. */
+  margin: 0 2px 0 auto;
   border: solid var(--icon);
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
@@ -776,20 +767,12 @@ input:not([type="checkbox"]):before {
 }
 
 /* Export dialog */
-dialog {
-  background: var(--panel);
-  width: min(620px, calc(100% - 32px));
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  color: inherit;
-  padding: 22px;
+/* The page behind a modal stays still, and keeps the scrollbar's space. */
+html {
+  scrollbar-gutter: stable;
 }
-dialog::backdrop {
-  background: #0d0d0c8c;
-}
-dialog .tabs {
-  margin-top: 14px;
-  width: fit-content;
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 dialog p {
   line-height: 1.5;
@@ -871,13 +854,6 @@ dialog summary {
   max-height: 30vh;
   font-size: 13px;
 }
-dialog .row:last-child {
-  position: sticky;
-  bottom: -22px;
-  background: var(--panel);
-  padding: 10px 0;
-}
-
 /* Custom menus and color picker (src/controls.tsx) */
 .picker .choice,
 .picker .hex {
@@ -917,6 +893,8 @@ dialog .row:last-child {
 }
 .popup {
   position: fixed;
+  inset: auto;
+  margin: 0;
   z-index: 50;
   overflow: auto;
   overscroll-behavior: contain;
@@ -1146,7 +1124,9 @@ li i.mark {
   max-height: 380px;
   overflow-y: auto;
   scrollbar-width: thin;
-  padding-bottom: 4px;
+  /* Room for a part's outline, which scrolling would cut off. */
+  margin: -4px -6px 0;
+  padding: 4px 6px;
 }
 .term-input {
   font: inherit;
@@ -1163,12 +1143,12 @@ li i.mark {
 .screen {
   cursor: text;
 }
-.seg {
-  border-radius: 3px;
-  transition: box-shadow 0.12s;
+.seg .ink {
+  border-radius: 2px;
 }
-.seg:hover {
-  box-shadow: 0 0 0 1px currentColor;
+.seg:hover .ink:not(:empty) {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
 }
 .try {
   display: flex;
@@ -1562,15 +1542,20 @@ footer span a {
   cursor: grab;
   outline: none;
 }
-.seg.live:hover,
-.seg.live:focus-visible {
-  box-shadow: 0 0 0 1px currentColor;
+.seg.live:hover .ink:not(:empty),
+.seg.live:focus-visible .ink:not(:empty) {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
   background: #ffffff0d;
+  box-shadow: 0 0 0 2px #ffffff0d;
 }
 .center .try,
 .center .caption,
 .center .simulate {
-  padding: 0 4px;
+  padding: 0;
+}
+.center .simulate {
+  margin-top: 0;
 }
 
 /* Popover settings */
@@ -1590,7 +1575,7 @@ footer span a {
 }
 .popover .close {
   position: absolute;
-  top: 10px;
+  top: 18px;
   right: 10px;
   padding: 4px;
 }
@@ -1661,24 +1646,6 @@ footer span a {
 }
 
 /* Keyboard shortcuts */
-.keys {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 12px;
-  font-size: 13.5px;
-}
-.keys th {
-  text-align: left;
-  font-weight: 400;
-  padding: 7px 12px 7px 0;
-  white-space: nowrap;
-}
-.keys td {
-  color: var(--muted);
-}
-.keys tr + tr {
-  border-top: 1px solid var(--line);
-}
 kbd {
   font: 12px Menlo, monospace;
   border: 1px solid var(--line-strong);
@@ -1756,12 +1723,32 @@ kbd {
   }
 }
 
-/* Look window alignment: equal tiles, padded swatches, one-row fields. */
+/* Look window: every row shares the same left and right edge, and every
+   section the same gap. Both cards keep a border, so neither looks inset. */
 .w-look .looks {
   align-items: stretch;
 }
 .w-look .looks button {
   justify-content: start;
+  border-color: var(--line);
+}
+.w-look .looks button[aria-pressed="true"] {
+  border-color: var(--text);
+}
+.w-look .win-body > .eyebrow.sub {
+  margin: 16px 0 8px;
+  line-height: 16px;
+}
+.w-look .win-body > .eyebrow.sub:first-child {
+  margin-top: 2px;
+}
+.w-look .win-body > .fields {
+  margin: 16px 0 0;
+  padding: 0;
+}
+.w-look .win-body > .fields .row,
+.w-look .win-body > .fields label {
+  font-size: 13px;
 }
 .w-look .looks .mini {
   height: 48px;
@@ -1779,11 +1766,14 @@ kbd {
 }
 .w-look .accents {
   grid-template-columns: repeat(9, minmax(0, 1fr));
+  display: flex;
+  justify-content: space-between;
   gap: 0;
-  padding: 4px 2px;
-  justify-items: center;
+  margin: 0;
+  padding: 4px 0;
 }
 .w-look .accents button {
+  flex: none;
   width: 22px;
   height: 22px;
 }
@@ -2126,12 +2116,6 @@ kbd {
   }
 }
 
-/* Edit with AI */
-.ask > label {
-  display: block;
-  margin: 18px 0 6px;
-  font-weight: 600;
-}
 textarea {
   width: 100%;
   box-sizing: border-box;
@@ -2147,25 +2131,11 @@ textarea {
 textarea.reply {
   font: 12.5px/1.45 Menlo, monospace;
 }
-.ask .source {
-  margin-top: 12px;
-}
-.ask [role="alert"] {
-  margin: 0 0 12px;
-}
-.ask [role="alert"] p {
-  margin: 0 0 8px;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
 @media (max-width: 700px) {
   textarea,
   textarea.reply {
     font-size: 16px;
   }
-}
-.ask .actions {
-  justify-content: start;
 }
 
 /* Designs opened from a link */
@@ -2173,22 +2143,629 @@ textarea.reply {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.banner b {
+
+/* Previewing a design: compare in the terminal, changes beside it. */
+.hero .tip b {
   color: var(--text);
   font-weight: 600;
 }
-main > .banner {
-  flex-wrap: nowrap;
-  margin-bottom: 16px;
+.compare {
+  display: flex;
+  padding: 2px;
+  margin-right: 4px;
+  border: 1px solid #ffffff1f;
+  border-radius: 999px;
 }
-.banner > :is(strong, button) {
+.compare button {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font: 500 12px system-ui, sans-serif;
+  color: inherit;
+  opacity: 0.75;
+}
+.compare button[aria-pressed="true"] {
+  background: #ffffff24;
+  opacity: 1;
+}
+.w-changes {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.w-changes ul {
+  margin: 0;
+  padding: 0 0 0 16px;
+}
+.w-changes li {
+  display: list-item;
+  list-style: disc;
+  padding: 0;
+  margin: 0 0 5px;
+  border: 0;
+  background: none;
+}
+.w-changes li::marker {
+  color: var(--muted);
+}
+.w-changes .eyebrow {
+  margin: 12px 0 4px;
+}
+.w-changes .win-body > .eyebrow:first-child {
+  margin-top: 0;
+}
+.w-changes dl {
+  margin: 0;
+}
+.w-changes dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+}
+.w-changes dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+.w-changes dd svg {
+  width: 12px;
+  height: 12px;
+}
+.w-changes dd i {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #ffffff33;
+}
+.w-changes dd i.off {
+  border-radius: 50%;
+  opacity: 0.5;
+}
+.strips {
+  display: grid;
+  gap: 5px;
+  margin-top: 6px;
+}
+.strips div {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  align-items: center;
+}
+.strips small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.strips div span {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  overflow: hidden;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px #ffffff1f;
+}
+.strips i {
+  height: 14px;
+}
+.w-changes .hint {
+  margin: 10px 0 0;
+}
+@media (max-width: 700px) {
+  /* The switch needs the room the title takes. */
+  .bar:has(.compare) .bar-title {
+    visibility: hidden;
+  }
+  .desktop:has(.w-changes) > .side:first-child {
+    order: 1;
+  }
+}
+.w-parts .pick .tag {
+  margin-left: 2px;
+  font: 600 10px/1 system-ui, sans-serif;
+  color: var(--glow);
+  border-color: color-mix(in srgb, var(--glow) 45%, transparent);
+}
+
+.wording {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--muted);
+}
+.wording b {
+  color: var(--text);
+}
+.wording q {
+  overflow-wrap: anywhere;
+  max-height: 6em;
+  overflow: auto;
+  font: 12px/1.5 Menlo, monospace;
+  color: var(--text);
+}
+
+/* Help me choose */
+.help-choose {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+/* Modals are windows like Prompt and Look, lit by the accent in use. */
+.modal {
+  width: min(600px, calc(100% - 32px));
+  max-height: min(780px, calc(100dvh - 48px));
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--win);
+  border: 1px solid #ffffff1f;
+  border-radius: 14px;
+  box-shadow:
+    0 40px 90px -20px #000d,
+    0 0 130px -30px color-mix(in srgb, var(--glow) 45%, transparent);
+}
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+  animation: open-window 0.18s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.modal,
+.modal .chips button,
+.composer {
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.3s;
+}
+.modal::backdrop {
+  background: #08080bb8;
+  backdrop-filter: blur(6px);
+}
+@keyframes open-window {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal[open] {
+    animation: none;
+  }
+  .modal,
+  .modal .chips button,
+  .composer {
+    transition: none !important;
+  }
+}
+.modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex: none;
+  padding: 10px 12px 10px 20px;
+  border-bottom: 1px solid var(--win-line);
+  background: #ffffff05;
 }
-.banner span b {
+.modal-bar h2 {
+  margin: 0;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.modal-bar h2 svg {
+  width: 17px;
+  height: 17px;
+  color: var(--glow);
+}
+.modal-bar .icon {
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+}
+.modal-tools {
+  flex: none;
+  padding: 14px 20px 0;
+}
+.modal-tools .tabs {
+  flex-wrap: nowrap;
+  padding: 3px;
+  border-color: var(--win-line);
+  border-radius: 9px;
+  background: #0d0d10;
+}
+.modal-tools .tabs button {
+  flex: 1;
+  justify-content: center;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.modal-tools .tabs button:hover {
+  background: #ffffff0f;
+  color: var(--text);
+}
+.modal-tools .tabs button[aria-pressed="true"] {
+  background: #2a2a32;
+  box-shadow: none;
+}
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px 20px;
+}
+.modal-body h3 {
+  margin: 22px 0 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.modal-body > label {
+  display: block;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+/* Two classes, to win over the page footer. */
+.modal .modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 11px 20px;
+  border-top: 1px solid var(--win-line);
+  background: #ffffff05;
+  color: var(--muted);
+  font-size: 13px;
+}
+.modal-foot :is(a, button) {
+  padding: 8px 13px;
+  border: 1px solid var(--win-line);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13.5px;
+}
+.modal-foot .primary {
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.modal-actions button {
+  padding: 9px 15px;
+  border: 1px solid var(--win-line);
+  border-radius: 8px;
+}
+.modal-actions .primary {
+  border-color: transparent;
+}
+.modal-actions .hint {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.modal textarea {
+  padding: 12px 14px;
+  border-color: var(--win-line);
+  border-radius: 10px;
+  background: #0d0d10;
+}
+.modal pre {
+  margin: 0;
+  background: #0d0d10;
+  border: 1px solid var(--win-line);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12.5px/1.6 Menlo, monospace;
+}
+.modal .source {
+  margin: 18px 0 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--win-line);
+}
+.modal .source pre {
+  margin-top: 8px;
+  max-height: 30vh;
+}
+.modal .note {
+  margin: 10px 0 0;
+  color: var(--text);
+}
+.modal .note:empty {
+  display: none;
+}
+.modal .manual {
+  margin-top: 8px;
+}
+.modal [role="alert"] {
+  margin: 0 0 12px;
+}
+.modal [role="alert"] p {
+  margin: 0 0 8px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Edit with AI: the message, with its send buttons attached. */
+.ask .lead {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+}
+.composer {
+  border: 1px solid color-mix(in srgb, var(--glow) 38%, var(--win-line));
+  border-radius: 12px;
+  background: #0d0d10;
+}
+.composer > p {
+  margin: 0;
+  padding: 14px 16px 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.composer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+}
+.composer-bar > * {
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.composer-bar > button {
+  margin-right: auto;
+}
+.composer + .hint {
+  margin: 10px 0 0;
+}
+.terminal-surface {
   display: block;
 }
-@media (max-width: 900px) {
-  main > .banner {
-    flex-wrap: wrap;
+.commands {
+  overflow: hidden;
+  border: 1px solid var(--win-line);
+  border-radius: 10px;
+}
+.commands button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 16px;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: 0;
+  color: inherit;
+  font: 13px Menlo, monospace;
+  text-align: left;
+}
+.commands button + button {
+  border-top: 1px solid #ffffff14;
+}
+.commands button:hover {
+  background: #ffffff0f;
+}
+.commands code {
+  overflow: hidden;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Help me choose: questions beside designs that follow the answers. */
+.choose {
+  width: min(940px, calc(100% - 32px));
+}
+.choose .modal-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  padding: 0;
+}
+.questions,
+.designs {
+  padding: 20px;
+}
+.choose section:first-child h3,
+.designs h3 {
+  margin-top: 0;
+}
+.choose h3 small {
+  margin-left: 4px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chips button {
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--win-line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.chips.even {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.chips button:hover {
+  color: var(--text);
+}
+.chips button[aria-pressed="true"] {
+  border-color: var(--glow);
+  background: color-mix(in srgb, var(--glow) 14%, transparent);
+  color: var(--text);
+}
+.tones {
+  display: flex;
+}
+.tones i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffffff3d;
+}
+.tones i + i {
+  margin-left: -4px;
+}
+.designs {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  border-left: 1px solid var(--win-line);
+  background: #0d0d10;
+}
+.designs h3,
+.designs .hint {
+  margin: 0;
+}
+.designs button {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--win-line);
+  border-radius: 10px;
+  background: var(--win);
+  text-align: left;
+}
+.designs button b {
+  display: block;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.designs button:hover {
+  border-color: var(--text);
+}
+.sample {
+  display: block;
+  min-height: 62px;
+  padding: 12px 14px;
+  font: 13px/1.6 Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Export: steps beside the code they talk about. */
+.export {
+  width: min(960px, calc(100% - 32px));
+}
+.export .modal-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 22px;
+}
+.export .guide {
+  margin: 16px 0 0;
+}
+.modal code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-family: Menlo, monospace;
+  font-size: 12.5px;
+}
+.export .guide h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.export pre {
+  align-self: start;
+  max-height: 470px;
+}
+
+/* Keyboard shortcuts */
+.keys {
+  width: min(480px, calc(100% - 32px));
+}
+.keys section:first-child h3 {
+  margin-top: 0;
+}
+.keys .modal-body h3 {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.keys dl {
+  margin: 0;
+}
+.keys dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+}
+.keys dd {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+}
+.keys kbd {
+  min-width: 27px;
+  padding: 4px 8px;
+  border: 1px solid #ffffff24;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: #24242b;
+  font: 600 12px system-ui, sans-serif;
+  text-align: center;
+}
+
+/* Phones: a sheet from the bottom, like part settings. */
+@media (max-width: 700px) {
+  .modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 36px);
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+  .modal-bar .icon {
+    width: 40px;
+    height: 40px;
+  }
+  .modal-tools .tabs button {
+    flex: 1 1 auto;
+    padding: 10px 6px;
+    font-size: 12.5px;
+  }
+  .choose .modal-body,
+  .export .modal-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .designs {
+    border-top: 1px solid var(--win-line);
+    border-left: 0;
+  }
+  .chips button {
+    min-height: 42px;
+  }
+  .composer-bar > a {
+    flex: 1;
+    min-height: 42px;
+  }
+  .composer-bar > button {
+    flex-basis: 100%;
+    order: 1;
   }
 }

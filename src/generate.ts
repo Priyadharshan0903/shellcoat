@@ -76,8 +76,8 @@ function projectChecks(active: Part[], pkg: boolean) {
   const enabled = runtimeKinds.filter((k) => active.some((c) => c.kind === k));
   const checks = pkg ? [...enabled, "package"] : enabled;
   if (!checks.length) return "";
+  // Versions are read as data, stopping at the repository boundary.
   return `
-  # Project versions, read as data. Stop at the repository boundary.
   local sc_dir="$PWD" sc_file sc_data sc_line MATCH MBEGIN MEND
   local -a match mbegin mend${pkg ? "\n  local -A sc_meta\n  local sc_key" : ""}
   local ${checks.map((k) => "sc_" + k + "=0 sc_" + k + "_version=''").join(" ")}
@@ -183,6 +183,14 @@ function emit(c: Part, target = "PROMPT") {
 export const customCursor = (t: Project) =>
   t.cursor.shape !== "bar" || !t.cursor.blink;
 
+/**
+ * Commands that load a downloaded prompt in every terminal. The second starts
+ * with a newline because ~/.zshrc may not end with one.
+ */
+export const install = [
+  "mv ~/Downloads/shellcoat.zsh ~/",
+  "printf '\\nsource ~/shellcoat.zsh\\n' >> ~/.zshrc",
+];
 export function generate(t: Project) {
   if (!valid(t)) throw Error("Invalid project");
   const active = t.components.filter((c) => c.enabled);
@@ -268,7 +276,9 @@ export function generate(t: Project) {
   done`
       : "");
   return {
-    Zsh: `# Load after your existing theme. Owns the left prompt${owns ? " and the right prompt" : ""}.
+    // A pasted # line runs as a command unless INTERACTIVE_COMMENTS is on, so
+    // the output has no comments and the note is an argument to ":".
+    Zsh: `: 'Load after your existing theme. Owns the left prompt${owns ? " and the right prompt" : ""}.'
 autoload -Uz add-zsh-hook
 unsetopt prompt_subst prompt_bang
 setopt prompt_percent

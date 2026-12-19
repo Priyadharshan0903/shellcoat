@@ -1,4 +1,4 @@
-import { cursorRules, designRules, find, partRules, readReply, textKinds } from "./ai.ts";
+import { cursorRules, designRules, find, nameLike, partRules, readReply, textKinds } from "./ai.ts";
 import {
   accent,
   create,
@@ -19,9 +19,18 @@ import {
  * Links that open a design as a preview, such as
  * #parts=directory,branch,symbol&accent=FFB27A. They are readable so that an
  * AI can write one without encoding anything. Links are untrusted: every value
- * passes the same rules as a pasted reply, and only Apply changes a draft.
+ * passes the same rules as a pasted reply, and the draft changes only when the person uses it.
  */
 export const site = "https://priyadharshan0903.github.io/shellcoat/";
+
+/**
+ * The address to give an assistant. Links go to the page in use, because each
+ * address keeps its own draft. The query is dropped, because whoever shared
+ * the page could write instructions there. A local file gets the public
+ * address, so its path is never shared.
+ */
+export const home = ({ protocol, origin, pathname }: Pick<Location, "protocol" | "origin" | "pathname">) =>
+  protocol === "file:" || origin === new URL(site).origin ? site : origin + pathname;
 
 /** Settings for the whole design. The guide for AIs prints these texts. */
 export const settings = {
@@ -158,7 +167,7 @@ export function readLink(
       if (!applies(kind, field)) problems.push(name + " has no effect; remove it");
       else if (perPart.has(name)) perPart.get(name)!.values.push(value);
       else perPart.set(name, { kind, field, values: [value] });
-    } else ignored.push(name.slice(0, 40));
+    } else ignored.push(nameLike(name));
   }
 
   const read = (name: Setting, [test, expected]: readonly [(v: unknown) => boolean, string]) => {
@@ -177,7 +186,7 @@ export function readLink(
     const unknown = list.filter((k) => !kinds.includes(k as Kind));
     if (unknown.length)
       problems.push(
-        "parts has unknown names: " + unknown.slice(0, 5).map((k) => k.slice(0, 40)).join(", ") +
+        "parts has unknown names: " + [...new Set(unknown.slice(0, 5).map(nameLike))].join(", ") +
           ". Use " + kinds.join(", "),
       );
     if (!list.length) problems.push("parts needs at least one part");
