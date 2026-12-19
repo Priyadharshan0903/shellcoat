@@ -4,6 +4,8 @@ A local visual editor for Zsh prompts and Ghostty colors. Open dist/Shellcoat.ht
 
 ## Try it
 
+Choose **Tour** in the header for a guided walkthrough of the editor. It highlights each area, briefly previews the Remote work example, and puts the scenario and example view back when it ends. Your draft is never changed. Esc closes it; ← and → move between steps.
+
 Choose **System**, **Light** or **Dark** in the header. System follows your device. The website preference is saved separately from the terminal palette and stays out of exports.
 
 Preview Everyday Git, Minimal, Remote work or Start empty. Apply an example to replace the composition, or cancel to keep editing. Undo replacement restores the previous draft after applying an example, resetting or importing.

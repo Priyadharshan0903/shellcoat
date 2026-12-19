@@ -1,6 +1,14 @@
 import mark from "./shellcoat.svg?inline";
 import { Dropdown, Color, Menu } from "./controls.tsx";
-import { useState, useEffect, useRef, type CSSProperties } from "react";
+import { Tour, type Step } from "./tour.tsx";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+  type CSSProperties,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
@@ -17,6 +25,7 @@ import {
   Monitor,
   Moon,
   Sun,
+  Compass,
 } from "lucide-react";
 import Glacier from "../themes/Glacier.json";
 import Matcha from "../themes/Matcha.json";
@@ -671,6 +680,189 @@ function App() {
   const [id, select] = useState(t.components[0]?.id);
   const [scene, setScene] = useState<Scene>("Session");
   const [custom, setCustom] = useState<Context>(scenes.Custom);
+  // Guided tour. It only changes browser-only view state (scenario, example
+  // preview, open panels) and puts it back when it ends.
+  const [touring, setTouring] = useState(false);
+  const [toured, setToured] = useState(() => {
+    try {
+      return localStorage.getItem("shellcoat.tourSeen") === "1";
+    } catch {
+      return true;
+    }
+  });
+  const before = useRef<{ example?: Example; scene: Scene; sim: boolean }>(
+    undefined,
+  );
+  function startTour() {
+    before.current = {
+      example,
+      scene,
+      sim: !!document.querySelector<HTMLDetailsElement>(".simulate")?.open,
+    };
+    browse(undefined);
+    setTouring(true);
+  }
+  const endTour = useCallback(() => {
+    setTouring(false);
+    const b = before.current;
+    if (b) {
+      browse(b.example);
+      setScene(b.scene);
+      const sim = document.querySelector<HTMLDetailsElement>(".simulate");
+      if (sim) sim.open = b.sim;
+    }
+    setToured(true);
+    try {
+      localStorage.setItem("shellcoat.tourSeen", "1");
+    } catch {
+      /* Shown again next visit. */
+    }
+  }, []);
+  const steps = useMemo<Step[]>(() => {
+    const draft = () => browse(undefined);
+    const panel = (open: boolean) => {
+      const sim = document.querySelector<HTMLDetailsElement>(".simulate");
+      if (sim) sim.open = open;
+    };
+    return [
+      {
+        target: "[data-tour=start]",
+        title: "Start from an example",
+        fresh: true,
+        enter: draft,
+        body: (
+          <p>
+            Pick an example to preview it. Your draft stays untouched until you
+            choose <b>Apply</b>, and <b>Undo replacement</b> brings it back.{" "}
+            <b>Remote work</b> is new.
+          </p>
+        ),
+      },
+      {
+        target: "[data-tour=order]",
+        title: "Prompt order",
+        enter: draft,
+        body: (
+          <p>
+            Your prompt, left to right. Drag the ⠿ handle to reorder, or focus
+            it and press ↑ ↓. Parts hidden in the current scenario say why.
+          </p>
+        ),
+      },
+      {
+        target: ".action",
+        title: "Add components",
+        fresh: true,
+        enter: draft,
+        body: (
+          <>
+            <p>New components:</p>
+            <ul>
+              <li>
+                <b>Duration</b> — how long the last command took
+              </li>
+              <li>
+                <b>Staged +</b>, <b>Unstaged !</b>, <b>Untracked ?</b>,{" "}
+                <b>Conflicts =</b> — one Git status call feeds them all
+              </li>
+              <li>
+                <b>User &amp; host</b> — only over SSH
+              </li>
+            </ul>
+            <p>Git markers land after your branch; User &amp; host goes first.</p>
+          </>
+        ),
+      },
+      {
+        target: ".screen",
+        title: "Live preview",
+        enter: () => {
+          draft();
+          setScene("Session");
+        },
+        body: (
+          <p>
+            A simulated terminal. Nothing runs on your machine. Click any
+            highlighted part of the prompt to edit it.
+          </p>
+        ),
+      },
+      {
+        target: ".preview",
+        title: "Scenarios, now with Remote",
+        fresh: true,
+        enter: () => {
+          panel(false);
+          browse("remote");
+          setScene("Remote");
+        },
+        body: (
+          <p>
+            Switch between situations such as a dirty checkout or a failed
+            command. <b>Remote</b> shows the same folder locally, then over SSH.
+            The tour is previewing <b>Remote work</b> here; your draft is
+            unchanged.
+          </p>
+        ),
+      },
+      {
+        target: ".simulate",
+        title: "Simulated values",
+        fresh: true,
+        enter: () => {
+          draft();
+          setScene("Failure");
+          panel(true);
+        },
+        body: (
+          <p>
+            Change the path, branch, each kind of Git change, exit code, how
+            long the last command took and SSH. Editing switches to{" "}
+            <b>Custom</b>. These values stay in the browser and are never
+            exported.
+          </p>
+        ),
+      },
+      {
+        target: ".inspector",
+        title: "Component settings",
+        enter: () => {
+          panel(false);
+          draft();
+        },
+        body: (
+          <p>
+            Settings for the selected part. <b>Duration</b> has{" "}
+            <b>Show after</b> to set its threshold. Duplicate and remove from
+            the icons at the top right.
+          </p>
+        ),
+      },
+      {
+        target: "[data-tour=appearance]",
+        title: "Appearance",
+        enter: draft,
+        body: (
+          <p>
+            Palettes recolor the prompt without changing order or rules.
+            Ghostty colors and font size sit under <b>Terminal settings</b>.
+          </p>
+        ),
+      },
+      {
+        target: "header .primary",
+        title: "Export",
+        enter: draft,
+        body: (
+          <p>
+            Copy Zsh, Ghostty settings or a JSON backup, with steps to try it
+            safely in <code>zsh -f</code>. Duration adds a preexec hook, and all
+            Git markers share one <code>git status</code> per prompt.
+          </p>
+        ),
+      },
+    ];
+  }, []);
   const ctx = scene === "Custom" ? custom : scenes[scene];
   // Editing a simulated value copies the visible scenario into Custom.
   function simulate(delta: Partial<Context>) {
@@ -768,6 +960,11 @@ function App() {
             Shellcoat
           </strong>
           <div className="row">
+            <button onClick={startTour} disabled={touring}>
+              <Compass />
+              Tour
+              {!toured && <i className="new-dot" aria-label="New" />}
+            </button>
             <SiteTheme />
             <label className="import">
               <Upload />
@@ -828,7 +1025,7 @@ function App() {
         {warn && <p role="alert">{warn}</p>}
         <div className="row title">
           <h1 className="sr-only">Shellcoat prompt studio</h1>
-          <div className="row">
+          <div className="row" data-tour="start">
             <span className="eyebrow" id="start-from">
               Start from
             </span>
@@ -869,7 +1066,7 @@ function App() {
         )}
         <div className="grid">
           <div className="sidebar">
-          <section>
+          <section data-tour="order">
             <div className="row heading">
               <h2>Prompt order</h2>
               {!example && (
@@ -967,7 +1164,7 @@ function App() {
             </span>
           </section>
           {!example && (
-            <section>
+            <section data-tour="appearance">
               <div className="row heading">
                 <h2>
                   <Palette />
@@ -1057,6 +1254,7 @@ function App() {
         </div>
       </main>
       {open && <Export t={t} close={() => show(false)} />}
+      {touring && <Tour steps={steps} close={endTour} />}
     </>
   );
 }
