@@ -5,18 +5,21 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, RotateCcw } from "lucide-react";
+import { ansiNames, defaultAnsi, swatchInk } from "./ansi.ts";
 
 function Picker({
   label,
   trigger,
   menu = false,
+  disabled = false,
   className,
   children,
 }: {
   label: string;
   trigger: ReactNode;
   menu?: boolean;
+  disabled?: boolean;
   className?: string;
   children: (close: () => void) => ReactNode;
 }) {
@@ -74,6 +77,7 @@ function Picker({
     <div className="picker">
       <button
         ref={button}
+        disabled={disabled}
         className={className ?? (menu ? "choice" : "hex")}
         aria-label={label}
         aria-haspopup={menu ? "menu" : "dialog"}
@@ -188,13 +192,15 @@ export function Menu({
   label,
   trigger,
   items,
+  disabled,
 }: {
+  disabled?: boolean;
   label: string;
   trigger: ReactNode;
   items: { text: string; icon?: ReactNode; run: () => void }[];
 }) {
   return (
-    <Picker menu label={label} className="action" trigger={trigger}>
+    <Picker menu disabled={disabled} label={label} className="action" trigger={trigger}>
       {(close) =>
         items.map((item, i) => (
           <button
@@ -344,5 +350,81 @@ export function Color({
         {(close) => <Mixer value={value} set={set} close={close} />}
       </Picker>
     </div>
+  );
+}
+
+/** Edit one indexed output color at a time using the regular color mixer. */
+export function AnsiPalette({
+  name,
+  colors,
+  set,
+  preview,
+}: {
+  name: string;
+  colors: string[];
+  set: (colors: string[], key?: string) => void;
+  preview: () => void;
+}) {
+  const defaults = defaultAnsi(name);
+  const changed = colors.some((color, i) => color !== defaults[i]);
+  return (
+    <section className="ansi" aria-label="ANSI palette">
+      <div className="row">
+        <b>ANSI colors</b>
+        <button
+          className="quiet"
+          aria-label="Reset ANSI colors"
+          disabled={!changed}
+          onClick={() => set(defaults)}
+        >
+          <RotateCcw /> Reset
+        </button>
+      </div>
+      <p className="hint">These colors style command output. Click a number to edit it.</p>
+      {["Normal", "Bright"].map((row, r) => (
+        <div key={row} role="group" aria-label={row + " colors"}>
+          <div className="eyebrow">{row}</div>
+          <div className="ansi-grid">
+            {colors.slice(r * 8, r * 8 + 8).map((value, col) => {
+              const i = r * 8 + col;
+              const label = "ANSI " + i + " · " + ansiNames[i];
+              return (
+                <Picker
+                  key={i}
+                  className="ansi-chip"
+                  label={label + ", " + value}
+                  trigger={
+                    <span
+                      title={label + ", " + value}
+                      style={{ background: value, color: swatchInk(value) }}
+                    >
+                      {i}
+                    </span>
+                  }
+                >
+                  {(close) => (
+                    <>
+                      <div className="ansi-name">{label}</div>
+                      <Mixer
+                        value={value}
+                        set={(color) => {
+                          const next = colors.slice();
+                          next[i] = color;
+                          set(next, "ansi:" + i);
+                        }}
+                        close={close}
+                      />
+                    </>
+                  )}
+                </Picker>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      <button className="ansi-preview" onClick={preview}>
+        Preview in terminal
+      </button>
+    </section>
   );
 }

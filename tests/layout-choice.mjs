@@ -6,6 +6,7 @@ import {
   migrate,
   lines,
   linesOf,
+  insertionIndex, part, place,
   accent,
   restyle,
   lookOf,
@@ -62,4 +63,20 @@ test("accent recolours the path and survives a JSON round trip", () => {
   assert.equal(p.components[1].color, everyday().components[1].color);
   assert.deepEqual(parse(generate(p).JSON), p);
   assert.match(generate(p).Zsh, /#C3A6FF/);
+});
+
+test("reselecting a layout preserves IDs and custom spacing", () => {
+  const p = create(migrate(Glacier), "builds");
+  assert.equal(lines(p, 2), p);
+  const one = lines(p, 1);
+  one.components[3].prefix = "";
+  assert.equal(lines(one, 1), one);
+});
+
+test("new lines stay on the left in Long builds", () => {
+  const p = create(migrate(Glacier), "builds");
+  const at = insertionIndex(p.components, "newline");
+  p.components.splice(at, 0, part(p, "newline"));
+  assert.deepEqual(place(p.components)[at], {side: "left", note: ""});
+  assert.equal(p.components[at + 1].kind, "symbol");
 });
