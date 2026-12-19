@@ -60,7 +60,7 @@ The editor opens the saved project or Everyday Git in Glacier. Examples preview 
 - `themes/` contains the original palettes and reset defaults. `tests/fixtures/` freezes the three originals and a modified draft. Tests compare expanded Zsh text with preview segments across repository states and failure recovery.
 - `src/style.css` controls the responsive layout and browser artwork. `standalone.mjs` embeds built assets into dist/Shellcoat.html.
 
-Prompt order uses a drag handle per row (pointer, pen and touch) that also accepts ArrowUp and ArrowDown and announces the new position. Duration and editable simulated values (the Custom scenario) are implemented; see docs/PLAN.md milestone 2 progress. Split Git status (staged, unstaged, untracked, conflicts) is implemented. A right prompt, SSH and general edit history remain future work. Browser storage for local files varies by browser and file location. Keep a JSON backup.
+Prompt order uses a drag handle per row (pointer, pen and touch) that also accepts ArrowUp and ArrowDown and announces the new position. Duration and editable simulated values (the Custom scenario) are implemented; see docs/PLAN.md milestone 2 progress. Split Git status (staged, unstaged, untracked, conflicts), SSH-only user and host, and the Remote work example are implemented. A right prompt and general edit history remain future work. Browser storage for local files varies by browser and file location. Keep a JSON backup.
 
 ## Scope and decisions
 

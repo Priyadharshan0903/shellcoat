@@ -1,6 +1,7 @@
 export const key = "shellcoat.v2";
 export const symbols = ["→", "❯", "$", "λ"];
 export const labels = {
+  host: "User & host",
   directory: "Directory",
   branch: "Git branch",
   dirty: "Dirty marker",
@@ -27,6 +28,7 @@ export const kinds = Object.keys(labels) as Kind[];
 export const examples = {
   everyday: "Everyday Git",
   minimal: "Minimal",
+  remote: "Remote work",
   empty: "Start empty",
 };
 export type Example = keyof typeof examples;
@@ -79,6 +81,7 @@ function colorFor(p: Palette, kind: Kind) {
     case "exit":
       return "#FF9795";
     case "literal":
+    case "host":
       return p.foreground;
     default:
       return p.muted;
@@ -103,7 +106,7 @@ export function part(
           : kind === "duration"
             ? " "
             : "",
-    suffix: kind === "exit" ? "]" : "",
+    suffix: kind === "exit" ? "]" : kind === "host" ? ":" : "",
     depth: 0,
     failureColor: "",
     threshold: 3,
@@ -116,6 +119,7 @@ export function part(
       symbol: "→",
       literal: " │ ",
       duration: "",
+      host: "",
       directory: "",
       branch: "",
       exit: "",
@@ -143,7 +147,9 @@ export function create(p: Project, example: Example): Project {
       ? []
       : example === "minimal"
         ? ["directory", "exit", "symbol"]
-        : ["directory", "branch", "dirty", "exit", "symbol"];
+        : example === "remote"
+          ? ["host", "directory", "branch", "dirty", "exit", "symbol"]
+          : ["directory", "branch", "dirty", "exit", "symbol"];
   return {
     ...p,
     components: order.map((kind) => {
@@ -292,6 +298,10 @@ export type Context = {
   status: number;
   /** Seconds the previous command ran. Absent when no command ran. */
   duration?: number;
+  /** Simulated SSH session with a fictional user and host. */
+  ssh?: boolean;
+  user?: string;
+  host?: string;
 };
 /** Same format as the generated Zsh: tenths below a minute, truncated. */
 export function took(seconds: number) {
@@ -329,6 +339,11 @@ export function segments(p: Project, ctx: Context) {
       case "exit":
         value = String(ctx.status);
         if (!ctx.status) hidden ||= "Success · try Failure";
+        break;
+      case "host":
+        // Zsh %m stops at the first dot, so the preview does too.
+        value = (ctx.user ?? "") + "@" + (ctx.host ?? "").split(".")[0];
+        if (!ctx.ssh) hidden ||= "Local session · try Remote";
         break;
       case "duration":
         if (ctx.duration === undefined || ctx.duration < 0) {

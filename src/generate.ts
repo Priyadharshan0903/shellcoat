@@ -32,6 +32,11 @@ function emit(c: Part) {
       value = '"$last"';
       condition = "(( last ))";
       break;
+    case "host":
+      // Zsh fills in the real user and host on the machine it runs on.
+      value = "'%n@%m'";
+      condition = "(( remote ))";
+      break;
     case "duration":
       // threshold is validated as a number with at most one decimal.
       value = '"$took"';
@@ -70,6 +75,13 @@ export function generate(t: Project) {
   // Skip the untracked scan (slow in large trees) unless something shows it.
   const scan = dirty || split.includes("untracked") ? "" : " -uno";
   const timed = active.some((c) => c.kind === "duration");
+  const host = active.some((c) => c.kind === "host");
+  // Any of these is set by sshd for a remote login.
+  const remote = host
+    ? `
+  local -i remote=0
+  [[ -n $SSH_CONNECTION || -n $SSH_CLIENT || -n $SSH_TTY ]] && remote=1`
+    : "";
   // elapsed stays -1 when no command ran since the last prompt, so an empty
   // Return never shows a stale duration.
   const timing = timed
@@ -132,7 +144,7 @@ add-zsh-hook preexec _shellcoat_preexec
 }_shellcoat_prompt() {
   local last=$?
   emulate -L zsh
-  local shade${timing}${git}
+  local shade${timing}${remote}${git}
   PROMPT=''
 ${active.map(emit).join("")}  return 0
 }

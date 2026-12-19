@@ -516,6 +516,10 @@ input[type="text"] {
   color: inherit;
   cursor: text;
 }
+input[type="text"]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 input[type="text"]:hover {
   border-color: var(--line-strong);
 }

@@ -77,8 +77,9 @@ Done and tested:
 - **Split Git status**: Staged (+), Unstaged (!), Untracked (?) and Conflicts (=) components. Every change marker, including Dirty, shares one `git status --porcelain` per prompt; the XY codes are parsed in Zsh (`??` untracked, `DD AU UD UA DU AA UU` conflicts, otherwise X staged and Y unstaged). When neither Dirty nor Untracked is enabled the call adds `-uno` to skip the untracked scan. Tests (tests/gitstatus.mjs) drive a temporary repository with the user's Git config disabled through untracked, staged, staged plus unstaged, committed, unstaged, removed from the index and a real merge conflict, comparing each with the preview. Simulated values has one toggle per kind; Dirty follows any of them, and all clear outside Git.
 - New Git markers are inserted after the last Git component; other new parts go before a trailing symbol.
 - The visible "Prompt studio" heading was removed (kept for screen readers); Start from leads the page.
+- **SSH**: a User & host component renders `%n@%m` only when `SSH_CONNECTION`, `SSH_CLIENT` or `SSH_TTY` is set, checked once per prompt and emitted only when enabled. Real names are filled in by Zsh at runtime; exports contain none. The preview trims the host at the first dot like `%m`. A Remote scenario shows the same checkout locally, then over SSH, and Simulated values adds an SSH toggle with fictional User and Host. The Remote work example (host, directory, branch, dirty, exit, symbol) is published now that its behavior exists. Tests (tests/ssh.mjs) run Zsh with each SSH variable set and with none, and check the example exports no names.
 
-Remaining in this milestone: SSH fixture and user/host component; direct preview selection polish; multiline and right prompt; undo across editor operations.
+Remaining in this milestone: direct preview selection polish; multiline and right prompt; undo across editor operations.
 
 ### Original scope
 
@@ -94,7 +95,7 @@ Test on clean Zsh and Oh My Zsh in isolated environments. Verify readable layout
 
 ## Next session
 
-Finish the offline browser checks above. Continue milestone 2 with SSH (user and host shown only in remote sessions, simulated in the preview), then multiline and right prompt, preserving the v2 migration path and preview parity checks.
+Finish the offline browser checks above. Continue milestone 2 with multiline and right prompt (RPROMPT), then undo across editor operations, preserving the v2 migration path and preview parity checks.
 
 ### GitHub Pages deployment preparation
 

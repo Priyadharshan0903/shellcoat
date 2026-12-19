@@ -53,6 +53,9 @@ const cleanRepo: Context = {
   dirty: false,
   status: 0,
   duration: 0.2,
+  ssh: false,
+  user: "dev",
+  host: "laptop",
 };
 const dirty: Context = {
   ...cleanRepo,
@@ -62,6 +65,8 @@ const dirty: Context = {
 };
 const failed: Context = { ...dirty, status: 1, duration: 4.2 };
 const desk: Context = { ...cleanRepo, path: "~/Desktop", branch: "" };
+// The same checkout on a fictional remote machine.
+const remote: Context = { ...cleanRepo, ssh: true, host: "build-box" };
 const scenes = {
   Session: failed,
   Directory: desk,
@@ -69,6 +74,7 @@ const scenes = {
   "Dirty Git": dirty,
   Failure: failed,
   Recovery: dirty,
+  Remote: remote,
   Custom: failed,
 };
 type Scene = keyof typeof scenes;
@@ -178,6 +184,32 @@ function Simulation({
           placeholder="No command"
           set={(duration) => edit({ duration })}
         />
+        <label>
+          SSH session
+          <input
+            type="checkbox"
+            checked={!!ctx.ssh}
+            onChange={() => edit({ ssh: !ctx.ssh })}
+          />
+        </label>
+        <label>
+          User
+          <input
+            type="text"
+            value={ctx.user ?? ""}
+            disabled={!ctx.ssh}
+            onChange={(e) => edit({ user: clean(e.target.value) })}
+          />
+        </label>
+        <label>
+          Host
+          <input
+            type="text"
+            value={ctx.host ?? ""}
+            disabled={!ctx.ssh}
+            onChange={(e) => edit({ host: clean(e.target.value) })}
+          />
+        </label>
       </div>
     </details>
   );
@@ -270,6 +302,19 @@ function Preview({
             </p>
           )}
           {scene === "Recovery" && <p>{prompt(failed)}true</p>}
+          {scene === "Remote" && (
+            <p>
+              {prompt(cleanRepo)}ssh build-box
+              <br />
+              <span style={{ color: t.muted }}>
+                Last login: Fri Dec 19 09:12 from laptop
+              </span>
+              <br />
+              {prompt(remote)}git pull
+              <br />
+              <span style={{ color: t.muted }}>Already up to date.</span>
+            </p>
+          )}
           {prompt(ctx)}
           <span className="cursor" />
         </div>
@@ -671,6 +716,7 @@ function App() {
   // Where a new component goes: Git markers right after the last Git part,
   // anything else before a trailing symbol, otherwise at the end.
   function slot(k: Kind) {
+    if (k === "host") return 0;
     const git: Kind[] = ["branch", "dirty", ...changes];
     if (git.includes(k)) {
       const after = list.map((c) => git.includes(c.kind)).lastIndexOf(true);
