@@ -335,10 +335,12 @@ ol {
   padding: 0;
   margin: 0;
   list-style: none;
+  /* Row offsetTop is measured from the list while dragging. */
+  position: relative;
 }
 li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 2px;
   padding: 3px;
@@ -352,10 +354,74 @@ li.chosen {
   background: var(--selected);
 }
 li.dragging {
-  border-color: var(--line-strong);
-  box-shadow: 0 8px 20px -6px #0000003a;
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  background: var(--panel);
+  border-color: var(--line-strong);
+  box-shadow:
+    0 14px 28px -10px #00000059,
+    0 2px 6px #0000001f;
+  transition: box-shadow 0.12s;
+}
+li.drop-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  pointer-events: none;
+  transition: top 0.16s ease;
+}
+li.dragging .row-remove {
+  visibility: hidden;
+}
+/* While dragging: closed hand everywhere, no accidental text selection. */
+body.grabbing,
+body.grabbing * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+/* Remove button: on hover, on the selected row, and always on touch. */
+.row-remove {
+  opacity: 0;
+  padding: 5px;
+  margin-right: 2px;
+}
+li:hover .row-remove,
+li.chosen .row-remove,
+.row-remove:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .row-remove {
+    opacity: 1;
+  }
+}
+.row-remove:hover svg {
+  color: var(--danger);
+}
+.undo-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.undo-row button:first-of-type {
+  margin-left: auto;
+  padding: 3px 8px;
+  color: var(--text);
+}
+.undo-row .icon {
+  padding: 3px;
 }
 .grip {
   padding: 6px 3px;
@@ -405,7 +471,7 @@ li:not(:has(.grip)) small {
   grid-column: 1;
 }
 li small {
-  grid-column: 2;
+  grid-column: 2 / -1;
   color: var(--muted);
   font-size: 12px;
   padding: 0 8px 6px 26px;

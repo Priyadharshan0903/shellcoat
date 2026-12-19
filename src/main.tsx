@@ -7,7 +7,9 @@ import {
   useRef,
   useMemo,
   useCallback,
+  useLayoutEffect,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -748,7 +750,8 @@ function App() {
         body: (
           <p>
             Your prompt, left to right. Drag the ⠿ handle to reorder, or focus
-            it and press ↑ ↓. Parts hidden in the current scenario say why.
+            it and press ↑ ↓. Hover a row and press × to remove it, with Undo
+            if you change your mind. Hidden parts say why.
           </p>
         ),
       },
@@ -932,19 +935,131 @@ function App() {
   // ArrowUp and ArrowDown so reordering never depends on a pointer.
   const order = useRef<HTMLOListElement>(null);
   const [dragging, drag] = useState<string>();
+  // The lifted row follows the pointer: `grab` is where in the row it was
+  // picked up, `y` the latest pointer position. Layout positions use
+  // offsetTop, which ignores transforms, so animation never skews the math.
+  const lift = useRef({ grab: 0, y: 0 });
+  const rows = () =>
+    Array.from(
+      order.current?.querySelectorAll<HTMLElement>(":scope > li[data-id]") ??
+        [],
+    );
+  const dropSlot = useRef<HTMLLIElement>(null);
+  function follow() {
+    const ol = order.current;
+    const li = ol?.querySelector<HTMLElement>(
+      `[data-id="${CSS.escape(dragging ?? "")}"]`,
+    );
+    if (!ol || !li) return;
+    const top = ol.getBoundingClientRect().top;
+    const dy = lift.current.y - top - lift.current.grab - li.offsetTop;
+    li.style.transform = `translateY(${dy}px) scale(1.02)`;
+    // Outline the slot the row will drop into.
+    if (dropSlot.current) {
+      dropSlot.current.style.top = li.offsetTop + "px";
+      dropSlot.current.style.height = li.offsetHeight + "px";
+    }
+  }
   function dragTo(y: number) {
-    const rows = Array.from(order.current?.children ?? []);
+    const ol = order.current;
     const from = list.findIndex((x) => x.id === dragging);
-    if (from < 0) return;
-    let to = rows.findIndex((row) => {
-      const r = row.getBoundingClientRect();
-      return y < r.top + r.height / 2;
-    });
-    if (to < 0) to = rows.length;
+    if (!ol || from < 0) return;
+    const top = ol.getBoundingClientRect().top;
+    let to = rows().findIndex(
+      (row) => y - top < row.offsetTop + row.offsetHeight / 2,
+    );
+    if (to < 0) to = list.length;
     if (to > from) to -= 1;
     move(from, to);
   }
+  function drop() {
+    const li = order.current?.querySelector<HTMLElement>(
+      `[data-id="${CSS.escape(dragging ?? "")}"]`,
+    );
+    if (li) {
+      // Settle from wherever the pointer left it into the new slot.
+      li.style.transition = "transform 0.18s ease";
+      li.style.transform = "";
+      li.addEventListener(
+        "transitionend",
+        () => (li.style.transition = ""),
+        { once: true },
+      );
+    }
+    document.body.classList.remove("grabbing");
+    drag(undefined);
+  }
+  // React moves row elements as the order changes, which would cancel
+  // pointer capture, so a drag listens on the window instead.
+  const handlers = useRef({ dragTo, follow, drop });
+  handlers.current = { dragTo, follow, drop };
+  function startDrag(e: ReactPointerEvent<HTMLElement>, id: string) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const li = e.currentTarget.closest("li")!;
+    const top = order.current!.getBoundingClientRect().top;
+    lift.current = { grab: e.clientY - top - li.offsetTop, y: e.clientY };
+    document.body.classList.add("grabbing");
+    drag(id);
+    select(id);
+    const move = (ev: PointerEvent) => {
+      lift.current.y = ev.clientY;
+      handlers.current.follow();
+      handlers.current.dragTo(ev.clientY);
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      handlers.current.drop();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  }
+  // FLIP: rows other than the lifted one glide to their new positions.
+  const slots = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const next = new Map<string, number>();
+    for (const li of rows()) {
+      const id = li.dataset.id!;
+      next.set(id, li.offsetTop);
+      const was = slots.current.get(id);
+      if (id === dragging || was === undefined || was === li.offsetTop)
+        continue;
+      li.style.transition = "none";
+      li.style.transform = `translateY(${was - li.offsetTop}px)`;
+      requestAnimationFrame(() => {
+        li.style.transition = "transform 0.16s ease";
+        li.style.transform = "";
+      });
+    }
+    slots.current = next;
+    if (dragging) follow();
+  });
   const [announcement, announce] = useState("");
+  // The last removed component, so one click can bring it back.
+  const [removed, setRemoved] = useState<{ part: Part; index: number }>();
+  function remove(id: string) {
+    const index = list.findIndex((x) => x.id === id);
+    if (index < 0) return;
+    const part = list[index];
+    update(list.filter((x) => x.id !== id));
+    setRemoved({ part, index });
+    announce(labels[part.kind] + " removed");
+    // Keep keyboard focus in the list.
+    const near = list[index + 1] ?? list[index - 1];
+    if (near) {
+      select(near.id);
+      focusGrip(near.id);
+    }
+  }
+  function restoreRemoved() {
+    if (!removed) return;
+    insert(removed.part, Math.min(removed.index, list.length));
+    setRemoved(undefined);
+    announce(labels[removed.part.kind] + " restored");
+  }
   const [refocus, focusGrip] = useState<string>();
   useEffect(() => {
     if (!refocus) return;
@@ -1123,17 +1238,13 @@ function App() {
                         list.length +
                         ". Use arrow keys to move."
                       }
-                      onPointerDown={(e) => {
-                        if (e.button !== 0) return;
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        drag(item.id);
-                        select(item.id);
-                      }}
-                      onPointerMove={(e) => dragging && dragTo(e.clientY)}
-                      onPointerUp={() => drag(undefined)}
-                      onPointerCancel={() => drag(undefined)}
-                      onLostPointerCapture={() => drag(undefined)}
+                      onPointerDown={(e) => startDrag(e, item.id)}
                       onKeyDown={(e) => {
+                        if (e.key === "Delete" || e.key === "Backspace") {
+                          e.preventDefault();
+                          remove(item.id);
+                          return;
+                        }
                         const by =
                           e.key === "ArrowUp"
                             ? -1
@@ -1168,10 +1279,36 @@ function App() {
                     {labels[item.kind]}
                     {item.hidden && <em>Hidden</em>}
                   </button>
+                  {!example && (
+                    <button
+                      className="icon row-remove"
+                      aria-label={"Remove " + labels[item.kind]}
+                      title="Remove"
+                      onClick={() => remove(item.id)}
+                    >
+                      <X />
+                    </button>
+                  )}
                   {item.hidden && <small>{item.hidden}</small>}
                 </li>
               ))}
+              {dragging && (
+                <li ref={dropSlot} className="drop-slot" aria-hidden="true" />
+              )}
             </ol>
+            {removed && !example && (
+              <p className="undo-row">
+                Removed {labels[removed.part.kind]}
+                <button onClick={restoreRemoved}>Undo</button>
+                <button
+                  className="icon"
+                  aria-label="Dismiss"
+                  onClick={() => setRemoved(undefined)}
+                >
+                  <X />
+                </button>
+              </p>
+            )}
             <span className="sr-only" aria-live="polite">
               {announcement}
             </span>
@@ -1260,7 +1397,7 @@ function App() {
                 duplicate={() =>
                   insert({ ...c, id: crypto.randomUUID() }, list.indexOf(c) + 1)
                 }
-                remove={() => update(list.filter((x) => x !== c))}
+                remove={() => remove(c.id)}
               />
             )}
           </div>
