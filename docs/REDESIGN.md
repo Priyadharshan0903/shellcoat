@@ -39,46 +39,46 @@ The current site reads like a settings panel: a list on the left, a preview in a
 - [x] Update `master`, branch `feature/desktop-redesign`.
 - [x] Write this plan.
 - [x] Dark only: remove the website theme menu and light tokens; keep one dark palette.
-- [ ] Merge `feature/look-picker` into `master` (or into this branch) before Phase 3 needs the Look menu.
+- [x] Merge `feature/look-picker` into this branch.
 
 ### Phase 1 · The terminal you can type into
-- [x] `src/shell.ts` with commands: `help`, `cd`, `ls`, `pwd`, `cat`, `touch`, `vim`/`nano`/`code <file>`, `echo`, `git status`, `git add`, `git commit`, `git switch -c`, `git merge`, `git merge --abort`, `true`, `false`, `sleep N`, `go test ./...`, `ssh build-box`, `exit`, `clear`. Unknown commands answer `command not found` with a hint.
-- [x] Each command sets exit status and a simulated duration; `sleep 5` takes 5 s without waiting.
+- [x] `src/shell.ts` with `help`, `cd`, `ls`, `pwd`, `cat`, `touch`, `vim`/`nano`/`code`, `echo`, `git status/add/commit/switch/merge/pull`, `true`, `false`, `sleep N`, `go test`/`npm test`, `ssh`, `exit`, `clear`. Unknown commands answer `command not found` with a hint.
+- [x] Each command sets exit status and a simulated duration; an empty Return times nothing.
 - [x] Git state is remembered per repository and survives `cd` out and back.
-- [x] `ssh build-box` opens a remote session; `exit` returns to the local one.
-- [x] Terminal shows history and a live input on the current prompt; ↑/↓ recall commands; clicking the terminal focuses the input.
-- [x] Suggestion chips under the terminal type a command for you (`touch notes.md`, `git add .`, `false`, `sleep 5`, `ssh build-box`, `go test ./...`).
-- [x] A starting session replaces the Session scenario; the Scenario dropdown is removed.
-- [x] Simulated values edit the live shell state directly.
-- [x] Hidden-part hints name a command to try (for example "Nothing staged · try git add .").
-- [x] Tour updated for the terminal.
-- [x] Tests: `tests/shell.mjs` covers every command, state round-trips, input as plain data, length limits.
-- [x] Browser check: typing, history, chips, hints, segment click, undo unaffected, tour restore.
-- [ ] Phone-width check of the terminal input (iOS zooms inputs under 16px).
+- [x] `ssh build-box` opens a remote session in the same folder; `exit` returns.
+- [x] History, live input on the current prompt, ↑/↓ recall, click to focus.
+- [x] Try chips; opening session replaces the Session scenario; Scenario dropdown removed.
+- [x] "Set values directly" edits the live shell state.
+- [x] Hidden-part hints name a command to try.
+- [x] Tests: `tests/shell.mjs`.
+- [x] Phone-width input uses 16px so iOS does not zoom.
 
 ### Phase 2 · Edit the prompt in place
-- [ ] Hovering a prompt segment outlines it; clicking opens a floating settings popover next to it.
-- [ ] Drag segments within the prompt line; keyboard: focus a segment, Alt+←/→ moves it.
-- [ ] A `+` at the end of the prompt opens the parts menu.
-- [ ] The Prompt order list becomes a compact fallback panel.
+- [x] Live prompt segments outline on hover; click or Enter opens a settings popover beside the segment. Rows in the Prompt window open the same popover.
+- [x] Drag segments sideways within the prompt line; Alt+←/→ on a focused segment moves it. One drag is one undo step.
+- [x] Adding parts: the dock and the Prompt window's **Add** menu (instead of a `+` inside the prompt line, which would read as typed text).
+- [x] The Prompt order list stays as the Prompt window: the keyboard-friendly fallback.
 
 ### Phase 3 · The desktop
-- [ ] Menu bar: Shellcoat · File (Import, Export) · Look (looks, palettes) · Help (tour, shortcuts). Simulated clock labelled as decoration.
-- [ ] Windows with fixed homes, movable and closable: Look, Export (one-line "copy, paste in `zsh -f`"), What's in your prompt (plain-English summary).
-- [ ] Dock of prompt parts; drag onto the terminal to add, or press Enter on a focused dock item.
-- [ ] Hero line ("Dress your shell.") and backdrop glow tinted by the palette.
-- [ ] Footer credit stays.
+- [x] Menu bar: Shellcoat · File (Copy Zsh, Export, Import JSON, Reset) · Look (looks, palettes) · Help (Quick start, Full tour, Keyboard shortcuts, GitHub). Undo, redo, GitHub and a clock that shows the visitor's local time as decoration.
+- [x] Windows with fixed homes: Prompt, In plain words, Look; the terminal is the centre window. Windows collapse; they do not move, which keeps homes predictable.
+- [x] Dock of prompt parts; click, Enter, or drag onto the terminal (it highlights while a part hovers).
+- [x] Hero ("Dress your shell. Type it. Click it. Copy it."), Copy Zsh, Export and a "paste into zsh -f" pill; backdrop grid and glow tinted by the palette.
+- [x] Footer credit stays.
 
 ### Phase 4 · Guidance and phones
-- [ ] Three-step intro card under the menu bar: type `false`, click the red ✗, copy your prompt. Uses the existing tour engine.
-- [ ] Phone layout: terminal plus a bottom sheet for settings; no floating windows.
-- [ ] Reduced-motion support for every animation.
+- [x] Three-step quick start under the menu bar, shown once (`shellcoat.introSeen`): run `false`, click a part, copy. Steps advance on their own; the page stays usable (passive tour: no dimming, no focus stealing).
+- [x] Full nine-step tour under Help, updated for the desktop and popover.
+- [x] Tablet: terminal first, windows below. Phone: one column, settings as a bottom sheet, dock as one scrolling row of icons.
+- [x] Reduced-motion support for popover, pulse, dock and terminal transitions.
 
 ### Phase 5 · Ship
-- [ ] Full test run, build, offline HTML check.
-- [ ] Browser pass on desktop and phone, keyboard only.
-- [ ] README screenshots retaken; knowledge base and plan updated.
-- [ ] Pull request from `feature/desktop-redesign` to `master`.
+- [x] Full test run (45 tests), type check, build, standalone HTML.
+- [x] Browser pass in headless Chrome: desktop, tablet and phone; keyboard and pointer flows (intro, popover, segment drag, Alt+arrows, dock click and drop, menus, shortcuts, undo, full tour).
+- [x] README screenshots retaken; knowledge base and plans updated.
+- [x] Pull request from `feature/desktop-redesign` to `master`.
+
+Not done: windows cannot be dragged around (by choice, see Phase 3); drag-and-drop from the dock uses the browser's drag API, which touch screens do not support, so phones add parts by tapping.
 
 ## Acceptance
 
