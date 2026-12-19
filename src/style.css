@@ -2678,6 +2678,8 @@ textarea.reply {
   margin: 16px 0 0;
 }
 .modal code {
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-family: Menlo, monospace;
   font-size: 12.5px;
 }

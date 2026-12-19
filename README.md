@@ -107,6 +107,7 @@ In real Zsh, Ahead and Behind share one local `git rev-list` comparison with the
 Choose **Export…** (or **Copy Zsh** for the code alone) and select a format. Each tab gives numbered steps. Open **View Zsh code**, **View Ghostty settings** or **View JSON data** to inspect the full output before copying or downloading.
 
 - **Zsh** sets the left prompt with a precmd hook. To test, start a fresh `zsh -f` and paste the reviewed code there; `exit` returns you to your usual shell. It enables PROMPT_PERCENT, disables PROMPT_SUBST and PROMPT_BANG and may conflict with an existing theme.
+  - Pasting changes only that terminal. To keep the prompt, download it, move `shellcoat.zsh` to your home folder and add `source ~/shellcoat.zsh` as the last line of `~/.zshrc`. Export shows the two commands. Remove the line to undo it.
   - **User & host** appears only when `SSH_CONNECTION`, `SSH_CLIENT` or `SSH_TTY` is set, using Zsh's own `%n@%m`. Exports contain no real names.
   - **Git markers** (Dirty, Staged, Unstaged, Untracked, Conflicts) share one `git status --porcelain` call per prompt, which skips the untracked scan when no marker needs it. Git status runs at each prompt and can be slow in very large repositories.
   - **Right side** makes the code own `RPROMPT` too; without it your existing right prompt is left alone. New line uses `$'\n'`.

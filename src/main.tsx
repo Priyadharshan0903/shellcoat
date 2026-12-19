@@ -75,7 +75,7 @@ const featured: Example[] = ["everyday", "minimal", "builds", "projects"];
 import Glacier from "../themes/Glacier.json";
 import Matcha from "../themes/Matcha.json";
 import Ember from "../themes/Ember.json";
-import { customCursor, generate } from "./generate.ts";
+import { customCursor, generate, install } from "./generate.ts";
 import { brief } from "./brief.ts";
 import { home, readAnswer, readLink, site } from "./link.ts";
 import { compare, wording } from "./changes.ts";
@@ -578,6 +578,24 @@ function ExportGuide({
             <p>This prompt is empty. You can still type commands.</p>
           )}
           <details>
+            <summary>Keep it in every terminal</summary>
+            <p>Pasting changes only the terminal you paste into. To keep it:</p>
+            <ol>
+              <li>
+                Click <b>Download Zsh</b>, then run this to move the file to
+                your home folder: <code>{install[0]}</code>
+              </li>
+              <li>
+                Run this once to load it at startup: <code>{install[1]}</code>
+              </li>
+              <li>Open a new terminal.</li>
+            </ol>
+            <p>
+              For a new design, repeat step 1. To undo it, remove the{" "}
+              <code>source</code> line from <code>~/.zshrc</code>.
+            </p>
+          </details>
+          <details>
             <summary>What changes in this session?</summary>
             <p>
               The code replaces the left prompt before each command. It turns on
@@ -871,7 +889,7 @@ function Export({ t, close }: { t: Project; close: () => void }) {
   const words = describe(t);
   return (
     <Modal
-      title={"Export " + t.name}
+      title="Export your design"
       icon={<Download />}
       className="export"
       close={close}
@@ -889,9 +907,9 @@ function Export({ t, close }: { t: Project; close: () => void }) {
       footer={
         <>
           <a
-            href={"data:text/plain;charset=utf-8," + encodeURIComponent(code)}
+            href={"data:application/octet-stream;charset=utf-8," + encodeURIComponent(code)}
             className={tab === "JSON" ? "primary" : ""}
-            download={t.name.toLowerCase() + "." + tab.toLowerCase()}
+            download={"shellcoat." + tab.toLowerCase()}
           >
             <Download />
             Download {tab}
