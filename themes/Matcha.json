@@ -1,0 +1,13 @@
+{
+  "name": "Matcha",
+  "background": "#17221F",
+  "path": "#BDFFD5",
+  "foreground": "#BAC8C1",
+  "muted": "#A2B6AD",
+  "bold": true,
+  "git": true,
+  "errors": true,
+  "short": false,
+  "symbol": "\u2192",
+  "size": 15
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Glacier",
+  "background": "#191F2B",
+  "path": "#9FF5FF",
+  "foreground": "#BAC3D3",
+  "muted": "#A0AFC4",
+  "bold": true,
+  "git": true,
+  "errors": true,
+  "short": false,
+  "symbol": "\u2192",
+  "size": 15
+}

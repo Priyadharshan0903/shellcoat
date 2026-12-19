@@ -1,0 +1,13 @@
+{
+  "name": "Ember",
+  "background": "#272127",
+  "path": "#112233",
+  "foreground": "#CBBDC7",
+  "muted": "#334455",
+  "bold": false,
+  "git": false,
+  "errors": false,
+  "short": true,
+  "symbol": "λ",
+  "size": 19
+}

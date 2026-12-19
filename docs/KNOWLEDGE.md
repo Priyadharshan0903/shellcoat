@@ -1,0 +1,69 @@
+# Shellcoat product knowledge base
+
+19 December 2026 · Product direction after testing v0.1
+
+## What users should be able to do
+
+A developer should be able to describe the work they do, open a relevant example or start empty, change how the terminal behaves and looks, and leave with configuration they can inspect and use. The editor should teach the feature by showing when it becomes useful.
+
+The founder liked the original compact A prompt and the Ghostty-inspired A+ refinement. He asked for the entire path to be heavier and brighter than the surrounding text. The existing agnoster username and filled blue powerline path were what he wanted to move away from. Keep a one-line default, a bold full path, restrained Git details and an exit code near the symbol. Make each choice editable, including removing the path.
+
+The prototype put Glacier, Matcha and Ember at the top. During review, the founder pointed out that this makes color feel like the whole product. The three palettes are still useful under Appearance. Choosing one should leave order, behavior, visibility and custom text intact.
+
+## Experience to design for
+
+Imagine a Go developer who runs tests all day. They choose an example with the directory, Git branch, duration and exit code. They move duration after the branch and set its threshold to three seconds. A successful 200 ms command shows only the path, branch and symbol. A failed 4.2 s test also shows elapsed time and the exit code. They change the palette, confirm that both rules survived, and copy only the Zsh configuration. This is a target journey. Timing is future work.
+
+| Starting point | What it demonstrates | Useful simulation |
+| --- | --- | --- |
+| Start empty | Add any component in any order | Empty prompt, then a literal symbol |
+| Minimal | Full path, failure status, symbol | A directory outside Git and a missing file |
+| Everyday Git | Branch, independent dirty flag, exit status | Clean checkout, edit, commit, failed test |
+| Remote work | Show user and host only over SSH | Same folder locally and remotely |
+| Go or full-stack | Show the relevant runtime inside a project | Enter and leave a Go or Node repository |
+| Operations | Namespace, cluster or cloud profile with a production warning | Compare staging with production using synthetic values |
+| Long builds | Duration threshold, line break, right prompt | Short command and slow build |
+
+Only publish examples whose behavior is implemented. A user can combine pieces from different examples. Avoid locking features behind a role.
+
+## Interaction principles
+
+- Let users inspect an example before replacing their draft. Offer a separate blank start and a way to undo replacement. Never silently discard edits.
+- Use a component library, a central preview with an ordered composition area, and a selected-component inspector. Add move buttons and keyboard access alongside drag-and-drop. On small screens stack the controls and keep the preview reachable.
+- Clicking a preview segment should select its settings. Keep hidden components selectable in the ordered list. Explain why a segment is hidden and offer a scenario that reveals it.
+- Give each component independent appearance, behavior and visibility controls. Let users change text, color, weight, separators, placement and conditions where meaningful.
+- Preview inputs are fictional. They must never be exported as a real username, branch, host or cluster. The browser does not run the user's shell.
+- Show generated code, dependencies, what changes, how to try it temporarily and how to undo it. Prefer built-in Zsh and ordinary glyphs. Make font or external command requirements explicit.
+
+## Ownership of settings
+
+| Destination | Examples |
+| --- | --- |
+| Zsh | Prompt order, path depth, bold text, branch, status, timing and visibility |
+| Ghostty | Terminal background, foreground, cursor and font size |
+| Shellcoat JSON | Editable project, version, ordered components, appearance and rules |
+| Browser only | Demo commands, fake repository state, surrounding artwork and device frame |
+
+Keep prompt-only export useful to people who already like their terminal appearance. Review each terminal integration separately before promising compatibility.
+
+## Website appearance
+
+The site follows the system color scheme by default. The header menu saves Light, Dark or System under `shellcoat.siteTheme`. This preference, the cobalt interface accents and the seven-rib scallop shell mark in `src/shellcoat.svg` are browser-only. The header and favicon share one inline asset for offline use. Custom menus and the color editor live in `src/controls.tsx`. Swatches, RGB sliders and six-digit hex values update the draft immediately. Reset restores the color from when the picker opened.
+
+## Current implementation and limits
+
+The editor opens the saved project or Everyday Git in Glacier. Examples preview separately until applied. Applying, importing or resetting saves one undo point in memory. Appearance changes the normal colors of existing components and the terminal palette. It preserves failure overrides, order, visibility, text, weight, depth and font size.
+
+- `src/project.ts` defines the v2 schema, validation, legacy migration, examples, palette changes and simulated segments. Zero depth means full path. Each component has its own ID, enabled flag, weight, color, optional failure color and surrounding text. Branch, dirty and exit conditions follow their kinds.
+- `src/main.tsx` manages the draft, inspector, simulated scenarios and exports. It writes `shellcoat.v2` and leaves `shellcoat` intact. Invalid stored data pauses saving and offers recovery. JSON imports accept validated v2 snapshots.
+- `src/generate.ts` emits the ordered left prompt, Ghostty settings and editable JSON. The precmd hook captures status first. Branch and dirty checks run independently, once per enabled kind. Git status is synchronous. The snippet enables PROMPT_PERCENT and disables PROMPT_SUBST and PROMPT_BANG. Check theme interactions before persistent installation.
+- `themes/` contains the original palettes and reset defaults. `tests/fixtures/` freezes the three originals and a modified draft. Tests compare expanded Zsh text with preview segments across repository states and failure recovery.
+- `src/style.css` controls the responsive layout and browser artwork. `standalone.mjs` embeds built assets into dist/Shellcoat.html.
+
+Timing, editable scenarios, drag-and-drop, a right prompt and general edit history remain future work. Browser storage for local files varies by browser and file location. Keep a JSON backup.
+
+## Scope and decisions
+
+The initial target is macOS, Zsh and optional Ghostty settings. The website runs locally without an account or backend. React, TypeScript, Vite, plain CSS, Lucide and npm are in use. Earlier discussion of a pnpm monorepo, xterm.js, Zustand, Tailwind, Go CLI and hosting was exploratory. Introduce dependencies when a specific feature needs them.
+
+Longer term, consider aliases, history, completion, navigation, keybindings, plugins, shared examples, other shells and a Go installer with backup and restore. Each requires its own review. There is no published repository, license decision or confirmed public name availability recorded in this handoff.
