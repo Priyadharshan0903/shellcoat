@@ -65,6 +65,20 @@ Keep simulated context separate from saved settings. Use a typed union for compo
 
 ## Milestone 2 — behavior and simulation
 
+### Progress · 19 December 2026
+
+Done and tested:
+
+- **Duration component** with a per-component threshold (0–3600 s, one decimal). The generated Zsh loads zsh/datetime, records the start in a preexec hook and computes elapsed time once in precmd, after capturing `$?`. The start resets after each prompt, so an empty Return shows nothing. Below a minute it shows truncated tenths (4.2s), above it minutes and seconds (1m 15s). The preview's `took()` uses the same format.
+- **Tests** (tests/timing.mjs) run the generated code in `zsh -f` for threshold zero, exactly at the threshold, just below, above a minute, a fractional threshold, a failed timed command, no command since the last prompt, and the real preexec function. Note: `zsh -f` reading stdin runs preexec before every line, so the harness unregisters the hook and calls `_shellcoat_preexec` itself. A manual check in an interactive zsh under `script` confirmed `sleep 1.3` → `1.3s`, then an empty Return hides it.
+- **Editable simulated values** (Custom scenario): path, branch, uncommitted changes, exit code and last command duration. Browser only and never exported. Clearing the branch also clears changes, matching real Git.
+- v2 drafts saved before Duration load with a default threshold of 3.
+- Drag-and-drop with keyboard ordering.
+
+Remaining in this milestone: staged, unstaged, untracked and conflict fixtures as separate Git components; SSH fixture and user/host component; direct preview selection polish; multiline and right prompt; undo across editor operations.
+
+### Original scope
+
 Add editable path, branch, staged, unstaged, untracked, conflicts, exit code, duration and SSH fixtures. Add timing with preexec and precmd and configurable thresholds. Capture the previous status before any other prompt work. Test zero, exact threshold and above threshold. Drag-and-drop with keyboard ordering is done (19 December 2026). Add direct preview selection, multiline and right prompt. Support undo across editor operations.
 
 ## Milestone 3 — contextual examples
@@ -77,7 +91,7 @@ Test on clean Zsh and Oh My Zsh in isolated environments. Verify readable layout
 
 ## Next session
 
-Finish the offline browser checks above. Start milestone 2 with editable simulated context and timing tests, preserving the v2 migration path and preview parity checks.
+Finish the offline browser checks above. Continue milestone 2 with split Git status (staged, unstaged, untracked, conflicts) using one `git status --porcelain` call per prompt, then SSH, preserving the v2 migration path and preview parity checks.
 
 ### GitHub Pages deployment preparation
 

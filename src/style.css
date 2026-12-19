@@ -529,6 +529,16 @@ input[type="checkbox"] {
 input:checked {
   background: var(--accent);
 }
+input[type="checkbox"]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.simulate .fields {
+  margin-top: 4px;
+}
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
 input:before {
   content: "";
   display: block;

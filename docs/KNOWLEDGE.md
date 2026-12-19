@@ -12,7 +12,7 @@ The prototype put Glacier, Matcha and Ember at the top. During review, the found
 
 ## Experience to design for
 
-Imagine a Go developer who runs tests all day. They choose an example with the directory, Git branch, duration and exit code. They move duration after the branch and set its threshold to three seconds. A successful 200 ms command shows only the path, branch and symbol. A failed 4.2 s test also shows elapsed time and the exit code. They change the palette, confirm that both rules survived, and copy only the Zsh configuration. This is a target journey. Timing is future work.
+Imagine a Go developer who runs tests all day. They choose an example with the directory, Git branch, duration and exit code. They move duration after the branch and set its threshold to three seconds. A successful 200 ms command shows only the path, branch and symbol. A failed 4.2 s test also shows elapsed time and the exit code. They change the palette, confirm that both rules survived, and copy only the Zsh configuration. This journey now works: add Duration, move it after the branch and set Show after to 3 s.
 
 | Starting point | What it demonstrates | Useful simulation |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ The editor opens the saved project or Everyday Git in Glacier. Examples preview 
 - `themes/` contains the original palettes and reset defaults. `tests/fixtures/` freezes the three originals and a modified draft. Tests compare expanded Zsh text with preview segments across repository states and failure recovery.
 - `src/style.css` controls the responsive layout and browser artwork. `standalone.mjs` embeds built assets into dist/Shellcoat.html.
 
-Prompt order uses a drag handle per row (pointer, pen and touch) that also accepts ArrowUp and ArrowDown and announces the new position. Timing, editable scenarios, a right prompt and general edit history remain future work. Browser storage for local files varies by browser and file location. Keep a JSON backup.
+Prompt order uses a drag handle per row (pointer, pen and touch) that also accepts ArrowUp and ArrowDown and announces the new position. Duration and editable simulated values (the Custom scenario) are implemented; see docs/PLAN.md milestone 2 progress. A right prompt, split Git status, SSH and general edit history remain future work. Browser storage for local files varies by browser and file location. Keep a JSON backup.
 
 ## Scope and decisions
 

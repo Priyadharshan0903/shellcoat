@@ -5,6 +5,7 @@ export const labels = {
   branch: "Git branch",
   dirty: "Dirty marker",
   exit: "Exit status",
+  duration: "Duration",
   symbol: "Symbol",
   literal: "Literal text",
 };
@@ -42,6 +43,8 @@ export type Part = {
   text: string;
   depth: number;
   failureColor: string;
+  /** Seconds a command must run before Duration appears. Other kinds ignore it. */
+  threshold: number;
 };
 export type Project = Palette & {
   version: 2;
@@ -74,14 +77,23 @@ export function part(
     enabled: true,
     color: colorFor(p, kind),
     bold: kind === "directory",
-    prefix: kind === "branch" ? " │ " : kind === "exit" ? " [" : "",
+    prefix:
+      kind === "branch"
+        ? " │ "
+        : kind === "exit"
+          ? " ["
+          : kind === "duration"
+            ? " "
+            : "",
     suffix: kind === "exit" ? "]" : "",
     depth: 0,
     failureColor: "",
+    threshold: 3,
     text: {
       dirty: "*",
       symbol: "→",
       literal: " │ ",
+      duration: "",
       directory: "",
       branch: "",
       exit: "",
@@ -197,6 +209,11 @@ function validPart(v: unknown): v is Part {
     failureColor: (x) => x === "" || hex(x),
     depth: (x) =>
       typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 99,
+    threshold: (x) =>
+      typeof x === "number" &&
+      x >= 0 &&
+      x <= 3600 &&
+      Number.isInteger(x * 10),
   });
 }
 export function valid(v: unknown): v is Project {
@@ -209,8 +226,18 @@ export function valid(v: unknown): v is Project {
       new Set(x.map((c) => c.id)).size === x.length,
   });
 }
+// v2 drafts saved before Duration existed have no threshold. Add the default
+// so they keep loading; every other field is still validated strictly.
+function upgrade(v: unknown) {
+  const list = (v as { components?: unknown })?.components;
+  if (Array.isArray(list))
+    for (const c of list)
+      if (c && typeof c === "object" && !Object.hasOwn(c, "threshold"))
+        Object.assign(c, { threshold: 3 });
+  return v;
+}
 export function parse(raw: string) {
-  const v: unknown = JSON.parse(raw);
+  const v: unknown = upgrade(JSON.parse(raw));
   if (!valid(v)) throw Error("Invalid project");
   return v;
 }
@@ -236,7 +263,18 @@ export type Context = {
   branch: string;
   dirty: boolean;
   status: number;
+  /** Seconds the previous command ran. Absent when no command ran. */
+  duration?: number;
 };
+/** Same format as the generated Zsh: tenths below a minute, truncated. */
+export function took(seconds: number) {
+  if (seconds < 60) {
+    const tenths = Math.floor(seconds * 10);
+    return Math.floor(tenths / 10) + "." + (tenths % 10) + "s";
+  }
+  const whole = Math.floor(seconds);
+  return Math.floor(whole / 60) + "m " + (whole % 60) + "s";
+}
 export function segments(p: Project, ctx: Context) {
   return p.components.map((c) => {
     let value = c.text,
@@ -257,6 +295,16 @@ export function segments(p: Project, ctx: Context) {
       case "exit":
         value = String(ctx.status);
         if (!ctx.status) hidden ||= "Success · try Failure";
+        break;
+      case "duration":
+        if (ctx.duration === undefined || ctx.duration < 0) {
+          value = "";
+          hidden ||= "No command ran";
+        } else {
+          value = took(ctx.duration);
+          if (ctx.duration < c.threshold)
+            hidden ||= "Under " + c.threshold + "s · edit Simulated values";
+        }
         break;
     }
     return {

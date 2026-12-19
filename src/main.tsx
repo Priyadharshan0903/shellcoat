@@ -44,15 +44,17 @@ import {
 import "./style.css";
 const presets = [Glacier, Matcha, Ember];
 const formats = ["Zsh", "Ghostty", "JSON"] as const;
-const cleanRepo = {
+// Fictional preview data. Never exported. Durations are in seconds.
+const cleanRepo: Context = {
   path: "~/dev/shellcoat",
   branch: "main",
   dirty: false,
   status: 0,
+  duration: 0.2,
 };
-const dirty = { ...cleanRepo, dirty: true };
-const failed = { ...dirty, status: 1 };
-const desk = { ...cleanRepo, path: "~/Desktop", branch: "" };
+const dirty: Context = { ...cleanRepo, dirty: true, duration: 0.1 };
+const failed: Context = { ...dirty, status: 1, duration: 4.2 };
+const desk: Context = { ...cleanRepo, path: "~/Desktop", branch: "" };
 const scenes = {
   Session: failed,
   Directory: desk,
@@ -60,20 +62,132 @@ const scenes = {
   "Dirty Git": dirty,
   Failure: failed,
   Recovery: dirty,
+  Custom: failed,
 };
 type Scene = keyof typeof scenes;
+const thresholds = [0, 0.5, 1, 2, 3, 5, 10, 30, 60];
+const seconds = (n: number) => (n ? n + " s" : "Always");
+/** A numeric text field that keeps partial input like "4." while typing. */
+function NumberField({
+  label,
+  value,
+  set,
+  max,
+  integer = false,
+  placeholder,
+}: {
+  label: string;
+  value?: number;
+  set: (n?: number) => void;
+  max: number;
+  integer?: boolean;
+  placeholder?: string;
+}) {
+  const shown = value === undefined ? "" : String(value);
+  const [text, setText] = useState(shown);
+  const read = (v: string) => {
+    if (v.trim() === "") return undefined;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 && n <= max && (!integer || Number.isInteger(n))
+      ? n
+      : null;
+  };
+  useEffect(() => {
+    if (read(text) !== value) setText(shown);
+    // Only resync when the value changes from outside this field.
+  }, [value]);
+  const bad = read(text) === null;
+  return (
+    <label>
+      {label}
+      <input
+        type="text"
+        inputMode="decimal"
+        value={text}
+        placeholder={placeholder}
+        aria-invalid={bad}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = read(e.target.value);
+          if (n !== null) set(n);
+        }}
+      />
+    </label>
+  );
+}
+/** Browser-only values for the Custom scenario. */
+function Simulation({
+  ctx,
+  edit,
+}: {
+  ctx: Context;
+  edit: (d: Partial<Context>) => void;
+}) {
+  return (
+    <details className="terminal simulate">
+      <summary>
+        Simulated values <span className="tag">Browser only</span>
+      </summary>
+      <div className="fields">
+        <label>
+          Path
+          <input
+            type="text"
+            value={ctx.path}
+            onChange={(e) => edit({ path: clean(e.target.value) })}
+          />
+        </label>
+        <label>
+          Branch
+          <input
+            type="text"
+            value={ctx.branch}
+            placeholder="Outside Git"
+            onChange={(e) => edit({ branch: clean(e.target.value) })}
+          />
+        </label>
+        <label>
+          Uncommitted changes
+          <input
+            type="checkbox"
+            checked={ctx.dirty}
+            disabled={!ctx.branch}
+            onChange={() => edit({ dirty: !ctx.dirty })}
+          />
+        </label>
+        <NumberField
+          label="Exit code"
+          value={ctx.status}
+          max={255}
+          integer
+          set={(status) => edit({ status: status ?? 0 })}
+        />
+        <NumberField
+          label="Last command took (s)"
+          value={ctx.duration}
+          max={86400}
+          placeholder="No command"
+          set={(duration) => edit({ duration })}
+        />
+      </div>
+    </details>
+  );
+}
 function Preview({
   t,
   scene,
+  ctx,
   set,
+  edit,
   select,
 }: {
   t: Project;
   scene: Scene;
+  ctx: Context;
   set: (s: Scene) => void;
+  edit: (d: Partial<Context>) => void;
   select?: (id: string) => void;
 }) {
-  const ctx = scenes[scene];
   function prompt(context: Context) {
     return segments(t, context)
       .filter((c) => !c.hidden)
@@ -154,6 +268,7 @@ function Preview({
       <div className="caption">
         <span>Simulated data · backdrop is browser-only</span>
       </div>
+      <Simulation ctx={ctx} edit={edit} />
     </section>
   );
 }
@@ -166,6 +281,7 @@ function ExportGuide({
 }) {
   const active = t.components.filter((c) => c.enabled);
   const dirty = active.some((c) => c.kind === "dirty");
+  const timed = active.some((c) => c.kind === "duration");
   return (
     <section className="guide">
       {tab === "Zsh" ? (
@@ -199,6 +315,13 @@ function ExportGuide({
                 Git must be installed for Git components to appear.
                 {dirty &&
                   " Checking for changes can slow down the prompt in large repositories."}
+              </p>
+            )}
+            {timed && (
+              <p>
+                Duration loads zsh/datetime and adds a preexec hook that records
+                when each command starts. Pressing Return on an empty line shows
+                no duration.
               </p>
             )}
           </details>
@@ -333,6 +456,10 @@ function Inspector({
   duplicate: () => void;
   remove: () => void;
 }) {
+  // Keep an imported threshold selectable even if it is not a preset.
+  const limits = thresholds.includes(c.threshold)
+    ? thresholds
+    : [...thresholds, c.threshold].sort((a, b) => a - b);
   return (
     <section className="inspector">
       <div className="row heading">
@@ -375,6 +502,14 @@ function Inspector({
             onChange={() => edit({ bold: !c.bold })}
           />
         </label>
+        {c.kind === "duration" && (
+          <Dropdown
+            label="Show after"
+            options={limits.map(seconds)}
+            index={limits.indexOf(c.threshold)}
+            set={(i) => edit({ threshold: limits[i] })}
+          />
+        )}
         {c.kind === "directory" && (
           <Dropdown
             label="Path depth"
@@ -481,6 +616,16 @@ function App() {
   const [example, browse] = useState<Example>();
   const [id, select] = useState(t.components[0]?.id);
   const [scene, setScene] = useState<Scene>("Session");
+  const [custom, setCustom] = useState<Context>(scenes.Custom);
+  const ctx = scene === "Custom" ? custom : scenes[scene];
+  // Editing a simulated value copies the visible scenario into Custom.
+  function simulate(delta: Partial<Context>) {
+    const next = { ...ctx, ...delta };
+    // Outside Git there is nothing to be dirty, matching the real prompt.
+    if (!next.branch) next.dirty = false;
+    setCustom(next);
+    setScene("Custom");
+  }
   const [open, show] = useState(false);
   const [warn, message] = useState("");
   const [saved, save] = useState(true);
@@ -669,7 +814,14 @@ function App() {
                   }
                   items={kinds.map((k) => ({
                     text: labels[k],
-                    run: () => insert(part(t, k)),
+                    // Keep a trailing symbol last so new parts land before it.
+                    run: () =>
+                      insert(
+                        part(t, k),
+                        list.at(-1)?.kind === "symbol" && k !== "symbol"
+                          ? list.length - 1
+                          : list.length,
+                      ),
                   }))}
                 />
               )}
@@ -678,7 +830,7 @@ function App() {
               <p className="hint">No components yet. Add a symbol to begin.</p>
             )}
             <ol ref={order}>
-              {segments(view, scenes[scene]).map((item, i) => (
+              {segments(view, ctx).map((item, i) => (
                 <li
                   key={item.id}
                   data-id={item.id}
@@ -821,7 +973,9 @@ function App() {
             <Preview
               t={view}
               scene={scene}
+              ctx={ctx}
               set={setScene}
+              edit={simulate}
               select={example ? undefined : select}
             />
             {!example && c && (

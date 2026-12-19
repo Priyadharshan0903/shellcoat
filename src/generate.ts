@@ -26,6 +26,11 @@ function emit(c: Part) {
       value = '"$last"';
       condition = "(( last ))";
       break;
+    case "duration":
+      // threshold is validated as a number with at most one decimal.
+      value = '"$took"';
+      condition = "(( elapsed >= " + c.threshold + " ))";
+      break;
   }
   const ink = c.failureColor ? '"%F{${shade}}"' : "'%F{" + c.color + "}'";
   const shade = c.failureColor
@@ -55,6 +60,25 @@ export function generate(t: Project) {
   const active = t.components.filter((c) => c.enabled);
   const branch = active.some((c) => c.kind === "branch");
   const dirty = active.some((c) => c.kind === "dirty");
+  const timed = active.some((c) => c.kind === "duration");
+  // elapsed stays -1 when no command ran since the last prompt, so an empty
+  // Return never shows a stale duration.
+  const timing = timed
+    ? `
+  local -F elapsed=-1
+  local took=''
+  if (( _shellcoat_start > 0 )); then
+    elapsed=$(( EPOCHREALTIME - _shellcoat_start ))
+    _shellcoat_start=0
+    if (( elapsed < 60 )); then
+      local -i tenths=$(( elapsed * 10 ))
+      took="$(( tenths / 10 )).$(( tenths % 10 ))s"
+    else
+      local -i whole=$(( elapsed ))
+      took="$(( whole / 60 ))m $(( whole % 60 ))s"
+    fi
+  fi`
+    : "";
   const git =
     (branch
       ? `
@@ -72,10 +96,18 @@ export function generate(t: Project) {
 autoload -Uz add-zsh-hook
 unsetopt prompt_subst prompt_bang
 setopt prompt_percent
-_shellcoat_prompt() {
+${
+  timed
+    ? `zmodload zsh/datetime
+typeset -gF _shellcoat_start=0
+_shellcoat_preexec() { _shellcoat_start=$EPOCHREALTIME }
+add-zsh-hook preexec _shellcoat_preexec
+`
+    : ""
+}_shellcoat_prompt() {
   local last=$?
   emulate -L zsh
-  local shade${git}
+  local shade${timing}${git}
   PROMPT=''
 ${active.map(emit).join("")}  return 0
 }
