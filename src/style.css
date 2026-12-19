@@ -214,6 +214,12 @@ main > .row {
 .title .row {
   gap: 10px;
 }
+/* Undo and redo sit at the far end of the Start from row. */
+.title .history {
+  order: 2;
+  margin-left: auto;
+  gap: 2px;
+}
 .grid {
   display: grid;
   gap: 32px;

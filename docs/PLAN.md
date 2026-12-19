@@ -63,7 +63,7 @@ Keep simulated context separate from saved settings. Use a typed union for compo
 | Export and reimport JSON | Project round-trips. Invalid input leaves the existing draft intact |
 | Open the standalone file offline | Editing, downloads and a manual copy fallback work |
 
-## Milestone 2 — behavior and simulation
+## Milestone 2 — behavior and simulation · complete
 
 ### Progress · 19 December 2026
 
@@ -82,7 +82,9 @@ Done and tested:
 - **New line and Right side**: New line is a component that breaks the prompt; Right side is a divider row, and everything below it goes to RPROMPT. One `place()` rule in src/project.ts decides each part's side for the preview, the list and the generator: only the first enabled Right side counts, New line on the right is ignored, and both cases show a reason in the list. The generator only writes RPROMPT when a Right side is enabled, so a user's own RPROMPT is otherwise untouched. The preview pins the right side to the edge of the prompt's last line, as Zsh draws it. The Long builds example (directory, branch, dirty, New line, symbol | exit, duration) is published. Tests (tests/layout.mjs) expand PROMPT and RPROMPT in `zsh -f` for two-line prompts, a disabled divider, a stray New line, a second divider and an empty right side; a manual interactive check under `script` showed `✗ 1 3.3s` on the right after a failed slow command.
 - Prompt order rows have their own remove button, Delete key and Undo, and dragging lifts the row with a drop outline.
 
-Remaining in this milestone: direct preview selection polish; multiline and right prompt; undo across editor operations.
+- **Undo and redo** for every draft change (100 steps in memory) with header buttons and ⌘Z / ⇧⌘Z (Ctrl+Z / Ctrl+Y). Edits that share a key merge into one step: typing in one field, one color slider, one drag (however slow), repeated arrow moves of one row. Text fields keep native undo. Apply, import and reset are ordinary steps, replacing the old single "Undo replacement"; the inline "Removed · Undo" uses the same history and disappears after any other edit. Checked in Chrome with real keyboard and mouse input.
+
+**Milestone 2 is complete (19 December 2026).** Still worth doing: direct preview selection polish (segments are clickable but not highlighted).
 
 ### Original scope
 
@@ -98,7 +100,7 @@ Test on clean Zsh and Oh My Zsh in isolated environments. Verify readable layout
 
 ## Next session
 
-Finish the offline browser checks above. Finish milestone 2 with undo across editor operations. Then the agreed visual roadmap: a Look picker (Plain, Words, optional Blocks with a labeled Nerd Font requirement), project versions (Node, Go, Python, package) read from files rather than commands, and realistic preview output with a 16-color ANSI palette in the Ghostty export. The founder moved away from filled powerline segments, so Blocks must stay optional.
+Finish the offline browser checks above. Milestone 2 is complete. Next is the agreed visual roadmap: a Look picker (Plain, Words, optional Blocks with a labeled Nerd Font requirement), project versions (Node, Go, Python, package) read from files rather than commands, and realistic preview output with a 16-color ANSI palette in the Ghostty export. The founder moved away from filled powerline segments, so Blocks must stay optional.
 
 ### GitHub Pages deployment preparation
 

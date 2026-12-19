@@ -32,7 +32,7 @@ Choose **Tour** in the header for a guided walkthrough. It highlights each area,
 
 Choose **System**, **Light** or **Dark** in the header. System follows your device. The website preference is saved separately from the terminal palette and stays out of exports.
 
-Preview Everyday Git, Minimal, Remote work, Long builds or Start empty. Apply an example to replace the composition, or cancel to keep editing. Undo replacement restores the previous draft after applying an example, resetting or importing.
+Preview Everyday Git, Minimal, Remote work, Long builds or Start empty. Apply an example to replace the composition, or cancel to keep editing. Every change to the draft, including applying an example, importing and resetting, can be undone with the ↶ button or ⌘Z (Ctrl+Z), and redone with ↷ or ⇧⌘Z. Typing in one field or dragging one slider or row counts as a single step. Inside a text field, ⌘Z undoes typing as usual.
 
 Use **Add** in Prompt order to insert a component. Git markers land after your branch, User & host goes first, and anything else goes before a trailing symbol. Duplicate or remove the selected component from the icons in its settings header. Drag a row's handle to reorder it; the row lifts and a dashed outline shows where it will land. Or focus the handle and press ↑ or ↓. Remove a row with its × button (shown on hover and on the selected row) or Delete on the focused handle, and use **Undo** to bring it back. Select a row or a visible segment to edit its settings. Use prefixes and suffixes for punctuation that should disappear with a segment. Add **New line** to break the prompt, and **Right side** to send everything below it to the right edge (Zsh `RPROMPT`); the list explains when one of them has no effect.
 

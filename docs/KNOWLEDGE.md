@@ -52,7 +52,7 @@ The site follows the system color scheme by default. The header menu saves Light
 
 ## Current implementation and limits
 
-The editor opens the saved project or Everyday Git in Glacier. Examples preview separately until applied. Applying, importing or resetting saves one undo point in memory. Appearance changes the normal colors of existing components and the terminal palette. It preserves failure overrides, order, visibility, text, weight, depth and font size.
+The editor opens the saved project or Everyday Git in Glacier. Examples preview separately until applied. Every draft change goes into an in-memory history (100 steps) with Undo and Redo buttons and ⌘Z / ⇧⌘Z; edits sharing a key (one field, one slider, one drag) merge into a step. Appearance changes the normal colors of existing components and the terminal palette. It preserves failure overrides, order, visibility, text, weight, depth and font size.
 
 - `src/project.ts` defines the v2 schema, validation, legacy migration, examples, palette changes and simulated segments. Zero depth means full path. Each component has its own ID, enabled flag, weight, color, optional failure color and surrounding text. Branch, dirty and exit conditions follow their kinds.
 - `src/main.tsx` manages the draft, inspector, simulated scenarios and exports. It writes `shellcoat.v2` and leaves `shellcoat` intact. Invalid stored data pauses saving and offers recovery. JSON imports accept validated v2 snapshots.
@@ -60,7 +60,7 @@ The editor opens the saved project or Everyday Git in Glacier. Examples preview 
 - `themes/` contains the original palettes and reset defaults. `tests/fixtures/` freezes the three originals and a modified draft. Tests compare expanded Zsh text with preview segments across repository states and failure recovery.
 - `src/style.css` controls the responsive layout and browser artwork. `standalone.mjs` embeds built assets into dist/Shellcoat.html.
 
-Prompt order uses a drag handle per row (pointer, pen and touch) that also accepts ArrowUp and ArrowDown and announces the new position. Duration and editable simulated values (the Custom scenario) are implemented; see docs/PLAN.md milestone 2 progress. Split Git status (staged, unstaged, untracked, conflicts), SSH-only user and host, and the Remote work example are implemented. New line, Right side (RPROMPT) and the Long builds example are implemented. General edit history remains future work. Browser storage for local files varies by browser and file location. Keep a JSON backup.
+Prompt order uses a drag handle per row (pointer, pen and touch) that also accepts ArrowUp and ArrowDown and announces the new position. Duration and editable simulated values (the Custom scenario) are implemented; see docs/PLAN.md milestone 2 progress. Split Git status (staged, unstaged, untracked, conflicts), SSH-only user and host, and the Remote work example are implemented. New line, Right side (RPROMPT) and the Long builds example are implemented. General edit history (undo and redo) is implemented. Browser storage for local files varies by browser and file location. Keep a JSON backup.
 
 ## Scope and decisions
 

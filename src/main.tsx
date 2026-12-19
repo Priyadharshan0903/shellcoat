@@ -29,6 +29,8 @@ import {
   Sun,
   Compass,
   Github,
+  Undo2,
+  Redo2,
 } from "lucide-react";
 const repo = "https://github.com/Priyadharshan0903/shellcoat";
 const author = "https://github.com/Priyadharshan0903";
@@ -428,7 +430,7 @@ function ExportGuide({
               <b>Import JSON</b> in Shellcoat.
             </li>
             <li>
-              Importing replaces your draft. Choose <b>Undo replacement</b> to
+              Importing replaces your draft. Choose <b>Undo</b> (⌘Z) to
               bring it back.
             </li>
           </ol>
@@ -697,8 +699,63 @@ function SiteTheme() {
 function App() {
   const [initial] = useState(load);
   const [raw, recover] = useState(initial.raw);
-  const [t, set] = useState(initial.project);
-  const [previous, remember] = useState<Project>();
+  const [t, setProject] = useState(initial.project);
+  // Edit history for every change to the draft. Edits that share a key
+  // (typing in one field, dragging one slider or row) merge into one step.
+  const history = useRef({
+    past: [] as Project[],
+    future: [] as Project[],
+    key: "",
+    at: 0,
+  });
+  function set(next: Project, key = "") {
+    if (next === t) return;
+    const h = history.current,
+      now = Date.now();
+    const merge =
+      key !== "" &&
+      key === h.key &&
+      (key.startsWith("drag:") || now - h.at < 1000);
+    if (!merge) {
+      h.past.push(t);
+      if (h.past.length > 100) h.past.shift();
+    }
+    h.key = key;
+    h.at = now;
+    h.future = [];
+    if (!key.startsWith("remove:")) setRemoved(undefined);
+    setProject(next);
+  }
+  function travel(from: Project[], to: Project[], verb: string) {
+    const target = from.pop();
+    if (!target) return;
+    to.push(t);
+    history.current.key = "";
+    setRemoved(undefined);
+    setProject(target);
+    announce(verb);
+  }
+  const undo = () =>
+    travel(history.current.past, history.current.future, "Undone");
+  const redo = () =>
+    travel(history.current.future, history.current.past, "Redone");
+  const undoRef = useRef({ undo, redo });
+  undoRef.current = { undo, redo };
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k !== "z" && k !== "y") return;
+      // Text fields keep the browser's own undo; dialogs and the tour too.
+      const el = e.target as HTMLElement;
+      if (el.closest?.("input[type=text], textarea, dialog, .tour")) return;
+      e.preventDefault();
+      if (k === "y" || e.shiftKey) undoRef.current.redo();
+      else undoRef.current.undo();
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   const [example, browse] = useState<Example>();
   const [id, select] = useState(t.components[0]?.id);
   const [scene, setScene] = useState<Scene>("Session");
@@ -756,7 +813,7 @@ function App() {
         body: (
           <p>
             Pick an example to preview it. Your draft stays untouched until you
-            choose <b>Apply</b>, and <b>Undo replacement</b> brings it back.{" "}
+            choose <b>Apply</b>, and <b>Undo</b> (⌘Z) brings it back.{" "}
             <b>Remote work</b> is new.
           </p>
         ),
@@ -920,14 +977,13 @@ function App() {
   const list = t.components;
   const c = list.find((x) => x.id === id) ?? list[0];
   function replace(p: Project) {
-    remember(t);
     set(p);
     select(p.components[0]?.id);
     browse(undefined);
     message("");
   }
-  function update(components: Part[]) {
-    set({ ...t, components });
+  function update(components: Part[], key = "") {
+    set({ ...t, components }, key);
   }
   function insert(item: Part, index = list.length) {
     const next = list.slice();
@@ -949,12 +1005,12 @@ function App() {
       ? list.length - 1
       : list.length;
   }
-  function move(from: number, to: number) {
+  function move(from: number, to: number, key = "") {
     if (to < 0 || to >= list.length || to === from) return;
     const next = list.slice();
     const [item] = next.splice(from, 1);
     next.splice(to, 0, item);
-    update(next);
+    update(next, key);
   }
   // Pointer dragging works for mouse, pen and touch. The grip also takes
   // ArrowUp and ArrowDown so reordering never depends on a pointer.
@@ -995,8 +1051,9 @@ function App() {
     );
     if (to < 0) to = list.length;
     if (to > from) to -= 1;
-    move(from, to);
+    move(from, to, "drag:" + session.current);
   }
+  const session = useRef(0);
   function drop() {
     const li = order.current?.querySelector<HTMLElement>(
       `[data-id="${CSS.escape(dragging ?? "")}"]`,
@@ -1023,6 +1080,7 @@ function App() {
     const top = order.current!.getBoundingClientRect().top;
     lift.current = { grab: e.clientY - top - li.offsetTop, y: e.clientY };
     document.body.classList.add("grabbing");
+    session.current += 1;
     drag(id);
     select(id);
     const move = (ev: PointerEvent) => {
@@ -1067,7 +1125,10 @@ function App() {
     const index = list.findIndex((x) => x.id === id);
     if (index < 0) return;
     const part = list[index];
-    update(list.filter((x) => x.id !== id));
+    update(
+      list.filter((x) => x.id !== id),
+      "remove:" + id,
+    );
     setRemoved({ part, index });
     announce(labels[part.kind] + " removed");
     // Keep keyboard focus in the list.
@@ -1079,9 +1140,10 @@ function App() {
   }
   function restoreRemoved() {
     if (!removed) return;
-    insert(removed.part, Math.min(removed.index, list.length));
-    setRemoved(undefined);
-    announce(labels[removed.part.kind] + " restored");
+    const { part } = removed;
+    undo();
+    select(part.id);
+    announce(labels[part.kind] + " restored");
   }
   const [refocus, focusGrip] = useState<string>();
   useEffect(() => {
@@ -1178,6 +1240,26 @@ function App() {
         {warn && <p role="alert">{warn}</p>}
         <div className="row title">
           <h1 className="sr-only">Shellcoat prompt studio</h1>
+          <div className="row history">
+            <button
+              className="icon"
+              aria-label="Undo"
+              title="Undo (⌘Z)"
+              disabled={!history.current.past.length}
+              onClick={undo}
+            >
+              <Undo2 />
+            </button>
+            <button
+              className="icon"
+              aria-label="Redo"
+              title="Redo (⇧⌘Z)"
+              disabled={!history.current.future.length}
+              onClick={redo}
+            >
+              <Redo2 />
+            </button>
+          </div>
           <div className="row" data-tour="start">
             <span className="eyebrow" id="start-from">
               Start from
@@ -1193,18 +1275,6 @@ function App() {
                 </button>
               ))}
             </div>
-            {previous && !example && (
-              <button
-                onClick={() => {
-                  set(previous);
-                  select(previous.components[0]?.id);
-                  remember(undefined);
-                }}
-              >
-                <RotateCcw />
-                Undo replacement
-              </button>
-            )}
           </div>
         </div>
         {example && (
@@ -1288,7 +1358,7 @@ function App() {
                           e.preventDefault();
                           const to = i + by;
                           if (to < 0 || to >= list.length) return;
-                          move(i, to);
+                          move(i, to, "arrow:" + item.id);
                           focusGrip(item.id);
                           announce(
                             labels[item.kind] +
@@ -1396,12 +1466,16 @@ function App() {
                     <Color
                       label="Text & cursor"
                       value={t.foreground}
-                      set={(foreground) => set({ ...t, foreground })}
+                      set={(foreground) =>
+                        set({ ...t, foreground }, "foreground")
+                      }
                     />
                     <Color
                       label="Background"
                       value={t.background}
-                      set={(background) => set({ ...t, background })}
+                      set={(background) =>
+                        set({ ...t, background }, "background")
+                      }
                     />
                     <Dropdown
                       label="Font size"
@@ -1434,7 +1508,10 @@ function App() {
                 key={c.id}
                 c={c}
                 edit={(delta) =>
-                  update(list.map((x) => (x === c ? { ...x, ...delta } : x)))
+                  update(
+                    list.map((x) => (x === c ? { ...x, ...delta } : x)),
+                    c.id + ":" + Object.keys(delta).join(","),
+                  )
                 }
                 duplicate={() =>
                   insert({ ...c, id: crypto.randomUUID() }, list.indexOf(c) + 1)
