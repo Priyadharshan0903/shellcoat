@@ -34,17 +34,23 @@ The page is a dark desktop. The **menu bar** holds **File** (Copy Zsh, Export, I
 
 **Add parts** from the dock under the terminal (click, press Enter, or drag onto the terminal). **More** shows every part. Git markers land after your branch, User & host goes first, and anything else goes before a trailing symbol.
 
-**Start from** Everyday Git, Minimal, Remote work, Long builds, Project versions, Git & jobs or Start empty. Some are under **More**. During a preview, File, undo, redo and export are paused. Apply the example to edit it or cancel to resume your draft. Every change, including applying, importing and resetting, can be undone with ↶ or ⌘Z (Ctrl+Z) and redone with ↷ or ⇧⌘Z. Typing in one field or one drag counts as one step.
+**Start from** Everyday Git, Minimal, Remote work, Long builds, Project versions, Git & jobs or Start empty. Some are under **More**. During a preview, File, undo, redo and export are paused. Choose **Use this design** to edit it, or **Keep mine** to go back to your own. Every change, including applying, importing and resetting, can be undone with ↶ or ⌘Z (Ctrl+Z) and redone with ↷ or ⇧⌘Z. Typing in one field or one drag counts as one step.
 
 The **Look** window has **Lines** (One line, Two lines), **Style** (Plain, Words) and **Accent** (nine colours or a custom one for the path). **Reset accent** restores the default directory color. **File → Reset to defaults** replaces the whole draft. Ghostty background, text, font size, cursor (bar, block or underline, blinking, color) and ANSI colors sit under **Terminal settings**. Drafts save in your browser. Export a JSON backup before moving the HTML file or switching browsers.
 
+## Help me choose
+
+Not sure what you want? Press **Help me choose** next to **Start from**. Pick what you work on, how much to show and a mood, then choose one of three designs to preview. It works offline and needs no AI. Your answers stay on the page until you reload.
+
 ## Edit with your AI
 
-1. Choose **Edit with AI**, say what should change and press **Copy for AI**. **See what gets copied** shows the text: your request, the format rules and your design, including any literal text in it. Shellcoat sends nothing itself.
-2. Paste it into your AI chat. Claude Code and Codex can open the design in your browser. Other chats give you a link to click. You can also paste the whole reply back and press **Preview design**.
-3. **Apply** replaces your draft, and Undo brings it back. **Cancel** keeps your draft.
+1. Choose **Edit with AI**. **Open in Claude** and **Open in ChatGPT** start a chat with the message filled in. For Claude Code or Codex, click its command to copy it, then run it in your terminal. **Copy** takes the message to any other chat. The dialog shows the whole message, which holds nothing from your design. Claude may warn you to check it, because it came from a link. ChatGPT may send it as soon as it opens.
+2. Answer a few questions about your work, how much to show and the mood you like. Your AI replies with two or three designs as links. Claude Code and Codex can open one in your browser.
+3. Switch the terminal between **Preview** and **Yours**, and check **What changes** beside it. **Use this design** replaces your draft, and Undo brings it back. **Keep mine** leaves it alone.
 
 Open links in the browser you design in, because each browser keeps its own draft. The AI edits the design only. Shellcoat checks every value and writes the Zsh. If a value is wrong, **Copy problem for AI** gives you a message to send back.
+
+If you already know what you want, open the **I know what I want** tab, describe it and press **Copy for AI**. That message includes your current design and all the rules, so it also works in chats that cannot open the guide. If a chat answers without a link, paste its reply in the **Paste a reply** tab.
 
 ### Start from a chat
 
@@ -52,7 +58,7 @@ If your AI can open web pages, you can start there instead:
 
 > Read https://priyadharshan0903.github.io/shellcoat/llms.txt and send me a Shellcoat link for a two-line prompt with the Node version.
 
-The link opens the design as a preview with a list of what changes. Your draft stays as it is until you choose **Apply to draft**. Settings sit after the `#`, which browsers do not send to the site. [`llms.txt`](https://priyadharshan0903.github.io/shellcoat/llms.txt) describes the link format and [`schema.json`](https://priyadharshan0903.github.io/shellcoat/schema.json) describes a full design. Both are written by `npm run build`.
+The link opens the design as a preview with a list of what changes. Your draft stays as it is until you choose **Use this design**. Settings sit after the `#`, which browsers do not send to the site. [`llms.txt`](https://priyadharshan0903.github.io/shellcoat/llms.txt) describes the link format and [`schema.json`](https://priyadharshan0903.github.io/shellcoat/schema.json) describes a full design. Both are written by `npm run build`.
 
 ## Try terminal colors
 
@@ -72,7 +78,7 @@ Choose **Project versions** under **Start from**, or add a language from the doc
 | `cd ~/dev/shellcoat` | `cat go.mod`, `go test ./...` | Go 1.24 |
 | `cd ~/dev/analysis` | `cat .python-version`, `pytest` | Python 3.13.2 v0.1.0 |
 
-Apply the example and click a language in the prompt to change its label, color, weight or surrounding text. Clear **Label** for version numbers alone.
+Use that design and click a language in the prompt to change its label, color, weight or surrounding text. Clear **Label** for version numbers alone.
 
 The three language parts read **declared runtime versions** directly from files. A machine can have a different version installed.
 

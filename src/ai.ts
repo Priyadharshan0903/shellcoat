@@ -66,9 +66,21 @@ export function find(raw: string) {
 
 const isHex = (v: unknown) => typeof v === "string" && /^#[\da-f]{6}$/i.test(v);
 const hexRule = 'a color like "#9FF5FF"';
+/**
+ * Characters nobody can see, such as zero-width, direction and tag characters.
+ * They can hide instructions from a person that an assistant still reads.
+ * Joiners and emoji variation marks are allowed, because emoji need them.
+ */
+export const unseenSet = String.raw`\u00ad\u061c\u115f\u1160\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0d\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e0fff}`;
+const unseen = new RegExp("[" + unseenSet + "]", "gu");
+export const visible = (s: string) => s.replace(unseen, "");
+
+/** Repeat a name from outside only if it looks like a setting, not a sentence. */
+export const nameLike = (s: string) => (/^[\w.-]{1,24}$/.test(s) ? s : "an unreadable name");
+
 const isText = (v: unknown) =>
-  typeof v === "string" && v.length <= 200 && clean(v) === v;
-const textRule = "plain text without line breaks or control characters, up to 200 characters";
+  typeof v === "string" && v.length <= 200 && clean(v) === v && visible(v) === v;
+const textRule = "plain text without line breaks, control or invisible characters, up to 200 characters";
 const isFlag = (v: unknown) => typeof v === "boolean";
 type Rule = [test: (v: unknown) => boolean, expected: string];
 const within = (v: unknown, min: number, max: number) =>
@@ -127,7 +139,7 @@ export function readReply(raw: string, current: Project): { project: Project; ig
     const out: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(from)) {
       if (skip.includes(name)) continue;
-      const at = where + clean(name).slice(0, 40);
+      const at = where + nameLike(name);
       if (!Object.hasOwn(rules, name)) ignored.push(at);
       else if (!rules[name][0](value)) problems.push(at + " must be " + rules[name][1]);
       else out[name] = value;
@@ -167,7 +179,7 @@ export function readReply(raw: string, current: Project): { project: Project; ig
     const made: Part = {
       ...(kept ?? part(next, kind)),
       ...take(item, partRules, where + ".", ["id", "kind"]),
-      id: fresh ? crypto.randomUUID() : id,
+      id: kept ? id : crypto.randomUUID(),
     };
     used.add(made.id);
     components.push(made);

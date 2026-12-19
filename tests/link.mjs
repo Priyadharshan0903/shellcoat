@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readAnswer, readLink, settings, site } from "../src/link.ts";
-import { summarize } from "../src/changes.ts";
+import { compare } from "../src/changes.ts";
 import { create, kinds, linesOf, lookOf, migrate, part, valid } from "../src/project.ts";
 import { brief } from "../src/brief.ts";
 import { generate } from "../src/generate.ts";
@@ -10,6 +10,11 @@ import Glacier from "../themes/Glacier.json" with { type: "json" };
 
 const draft = () => create(migrate(Glacier), "everyday");
 const read = (hash, t = draft()) => readLink(hash, t).project;
+// Every change as text, with colors after the rest.
+function said(a, b) {
+  const { changes, colors, output } = compare(a, b);
+  return [...changes, ...colors.map((c) => c.name + " " + c.from + ">" + c.to), ...(output ? ["output"] : [])];
+}
 const order = (p) => p.components.map((c) => c.kind);
 
 test("a link builds the prompt it names", () => {
@@ -79,7 +84,7 @@ test("hostile link text stays text in real Zsh", () => {
 
 test("the summary names what a design changes", () => {
   const t = draft();
-  assert.deepEqual(summarize(t, t), []);
+  assert.deepEqual(said(t, t), []);
   const next = structuredClone(t);
   next.components = next.components.filter((c) => c.kind !== "exit");
   next.components.splice(1, 0, part(t, "node"));
@@ -87,13 +92,14 @@ test("the summary names what a design changes", () => {
   next.components[0].depth = 1;
   next.cursor.shape = "block";
   next.size = 18;
-  assert.deepEqual(summarize(t, next), [
-    "Added Node.js", "Removed Exit status", "Directory shows 1 folder", "New color for Directory", "New background", "Cursor is now block", "Font size 18",
+  assert.deepEqual(said(t, next), [
+    "Added Node.js", "Removed Exit status", "Directory shows 1 folder", "Cursor is now block", "Font size 18", "Directory " + t.path + ">#000000", "Background " + t.background + ">#000000",
   ]);
+  assert.deepEqual(compare(t, next).added, [next.components[1].id]);
   const moved = { ...t, components: t.components.toReversed() };
-  assert.deepEqual(summarize(t, moved), ["Reordered parts"]);
+  assert.deepEqual(said(t, moved), ["Reordered parts"]);
   // New ids alone are not a change.
-  assert.deepEqual(summarize(t, { ...t, components: t.components.map((c, i) => ({ ...c, id: "n" + i })) }), []);
+  assert.deepEqual(said(t, { ...t, components: t.components.map((c, i) => ({ ...c, id: "n" + i })) }), []);
 });
 
 test("keep changes the parts without resetting the user's own settings", () => {
@@ -105,7 +111,7 @@ test("keep changes the parts without resetting the user's own settings", () => {
   assert.deepEqual([dir.color, dir.depth], ["#123456", 2]);
   assert.deepEqual([symbol.id, symbol.text, symbol.prefix, symbol.suffix], ["mine", "$", "", " "]);
   assert.deepEqual([node.color, node.prefix, exit.prefix], ["#A3B18A", " ", "["]);
-  assert.deepEqual(summarize(t, p), ["Added Node.js, New line, Right side", "Removed Git branch, Dirty marker", "Reordered parts"]);
+  assert.deepEqual(said(t, p), ["Added Node.js, New line, Right side", "Removed Git branch, Dirty marker", "Reordered parts"]);
   // Back on one line, the symbol and exit code get their spaces again.
   const back = read("#keep=true&parts=directory,exit,symbol", p).components;
   assert.deepEqual(back.map((c) => c.prefix), ["", " [", " "]);
@@ -121,7 +127,7 @@ test("links carry all 16 output colors", () => {
   const t = draft();
   const p = read("#ansi=" + ansi.map((c) => c.slice(1)).join(","), t);
   assert.deepEqual(p.ansi, ansi);
-  assert.deepEqual(summarize(t, p), ["New command output colors"]);
+  assert.deepEqual(said(t, p), ["output"]);
   assert.throws(() => readLink("#ansi=FFFFFF", t), /ansi must be 16 colors/);
 });
 
@@ -149,7 +155,14 @@ test("the summary names colors by what they affect", () => {
   const t = draft();
   const all = { ...t, background: "#000000", foreground: "#EEEEEE", cursor: { ...t.cursor, color: "#FFFFFF" },
     components: t.components.map((c) => ({ ...c, color: "#111111" })) };
-  assert.deepEqual(summarize(t, all), [
-    "New colors for Directory, Git branch, Dirty marker and 2 more", "New background", "New text color", "New cursor color",
+  const { changes, colors } = compare(t, all);
+  assert.deepEqual(changes, []);
+  assert.deepEqual(colors.map((c) => c.name), [
+    "Directory", "Git branch", "Dirty marker", "Exit status", "Symbol", "Background", "Text", "Cursor",
   ]);
+  // A cursor that matched the text shows the color it had on screen.
+  assert.deepEqual(colors.at(-1), { name: "Cursor", from: t.foreground, to: "#FFFFFF" });
+  const off = structuredClone(t);
+  off.components.at(-1).failureColor = "";
+  assert.deepEqual(compare(t, off).colors, [{ name: "Symbol after a failure", from: "#FF9795", to: "" }]);
 });

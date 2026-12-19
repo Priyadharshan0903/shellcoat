@@ -35,6 +35,7 @@ import {
   useMemo,
   useCallback,
   useLayoutEffect,
+  Fragment,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -76,8 +77,15 @@ import Matcha from "../themes/Matcha.json";
 import Ember from "../themes/Ember.json";
 import { customCursor, generate } from "./generate.ts";
 import { brief } from "./brief.ts";
-import { readAnswer, readLink, site } from "./link.ts";
-import { summarize } from "./changes.ts";
+import { home, readAnswer, readLink, site } from "./link.ts";
+import { compare, wording } from "./changes.ts";
+import { agents, chatLink, chats, invite, startCommand } from "./invite.ts";
+import { firstAnswers } from "./choose.ts";
+import { Chooser } from "./chooser.tsx";
+import { Modal } from "./modal.tsx";
+import { Tabs } from "./choices.tsx";
+import { PromptSketch, PromptSymbol, Terminal, TerminalTheme } from "./theme.tsx";
+import { Changes, CompareSwitch } from "./preview.tsx";
 import { runtimeKinds, runtimes, isRuntime } from "./runtimes.ts";
 import {
   key,
@@ -655,229 +663,272 @@ function ExportGuide({
     </section>
   );
 }
-/** Copy a brief into any chat, then preview the design it sends back. */
+const askTabs = { unsure: "Not sure yet", ask: "I know what I want", reply: "Paste a reply" };
+/** Start a chat that interviews the person, or copy a brief and preview the reply. */
 function AskAI({
   t,
   chat,
   setChat,
   preview,
+  choose,
   close,
 }: {
   t: Project;
   chat: { request: string; reply: string };
   setChat: (chat: { request: string; reply: string }) => void;
   preview: (found: ReturnType<typeof readAnswer>) => void;
+  choose: () => void;
   close: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [state, msg] = useState("");
+  // Return to whatever was started before the window closed.
+  const [tab, setTab] = useState<keyof typeof askTabs>(chat.reply ? "reply" : chat.request ? "ask" : "unsure");
+  const [note, setNote] = useState({ at: "", text: "", manual: "" });
   const [problem, report] = useState("");
   const [blocked, setBlocked] = useState(false);
-  useEffect(() => {
-    ref.current?.showModal();
-  }, []);
-  // Links go to the page in use, because each address keeps its own draft.
-  // A local file gets the public address, so its path is never shared.
-  const base = location.protocol === "file:" ? site : location.href.split("#")[0];
+  const base = home(location);
   const text = brief(t, chat.request, base);
-  async function copy(value: string, done: string) {
+  async function copy(at: string, value: string, done: string) {
     try {
       await navigator.clipboard.writeText(value);
-      msg(done);
+      setNote({ at, text: done, manual: "" });
     } catch {
-      msg("Copy is blocked. Select the text and copy it yourself.");
-      const source = ref.current?.querySelector<HTMLDetailsElement>(".source");
-      if (source && value === text) source.open = true;
+      setNote({ at, text: "Copy is blocked. Select the text below and copy it yourself.", manual: value });
     }
   }
+  const status = (at: string) => (
+    <>
+      <p className="hint note" role="status">{note.at === at && note.text}</p>
+      {note.at === at && note.manual && <pre className="manual" tabIndex={0}>{note.manual}</pre>}
+    </>
+  );
   return (
-    <dialog ref={ref} className="ask" aria-labelledby="ask-title" onClose={close}>
-      <div className="row">
-        <h2 id="ask-title">Edit with your AI</h2>
-        <button aria-label="Close" onClick={close}>
-          <X />
-        </button>
-      </div>
-      <p className="hint">
-        Works with Claude, ChatGPT, Codex or any other chat. Shellcoat is not
-        connected to it, so you carry the message across.
-      </p>
-      <label htmlFor="ask-request">1. What should change?</label>
-      <textarea
-        id="ask-request"
-        rows={3}
-        maxLength={2000}
-        placeholder="Two lines, show the Node version, warmer colors"
-        value={chat.request}
-        onChange={(e) => {
-          setChat({ ...chat, request: e.target.value });
-          msg("");
-        }}
-      />
-      <div className="row">
-        <button
-          className="primary"
-          onClick={() => copy(text, "Copied. Now paste it into your AI chat.")}
-        >
-          <Copy /> Copy for AI
-        </button>
-        <span className="hint" role="status">{state}</span>
-      </div>
-      <details className="source">
-        <summary>See what gets copied</summary>
-        <pre tabIndex={0}>{text}</pre>
-      </details>
-      <label htmlFor="ask-reply">2. Open the link it gives you, or paste its reply</label>
-      <p className="hint">
-        Claude Code and Codex can open the design for you. Other chats give you
-        a link to click. If you get neither, paste the reply here.
-      </p>
-      <textarea
-        id="ask-reply"
-        className="reply"
-        rows={5}
-        spellCheck={false}
-        placeholder="The whole reply is fine. Shellcoat finds the link or design."
-        value={chat.reply}
-        onChange={(e) => {
-          setChat({ ...chat, reply: e.target.value });
-          setBlocked(false);
-          report("");
-        }}
-      />
-      {problem && (
-        <div role="alert">
-          <p>{problem}</p>
-          <button
-            onClick={() =>
-              copy(
-                problem + "\n\nPlease send a corrected link or the complete corrected design.",
-                "Copied. Send it to your AI.",
-              )
-            }
-          >
-            <Copy /> Copy problem for AI
+    <Modal
+      title="Design it with your AI"
+      icon={<MessagesSquare />}
+      className="ask"
+      close={close}
+      tools={
+        <Tabs label="How to start" options={askTabs} value={tab} set={setTab} />
+      }
+      footer={
+        <>
+          <span>Rather not use an AI?</span>
+          <button onClick={choose}>
+            <Compass /> Help me choose
           </button>
-        </div>
+        </>
+      }
+    >
+      {tab === "unsure" && (
+        <>
+          <p className="lead">
+            Your AI asks a few easy questions, then gives you designs to open here.
+          </p>
+          <div className="composer">
+            <p>{invite(base)}</p>
+            <div className="composer-bar">
+              <button onClick={() => copy("start", invite(base), "Copied. Paste it into any AI chat.")}>
+                <Copy /> Copy
+              </button>
+              {(Object.keys(chats) as (keyof typeof chats)[]).map((name) => (
+                <a key={name} className="primary" href={chatLink(name, base)} target="_blank" rel="noopener noreferrer">
+                  Open in {name}
+                </a>
+              ))}
+            </div>
+          </div>
+          <p className="hint">
+            This message is all it gets. Claude may ask you to check it, because
+            it came from a link. ChatGPT may send it right away.
+          </p>
+          <h3>Or start from your terminal</h3>
+          <Terminal className="commands">
+            {(Object.keys(agents) as (keyof typeof agents)[]).map((name) => (
+              <button
+                key={name}
+                aria-label={"Copy the " + name + " command"}
+                onClick={() => copy(name, startCommand(name, base), "Copied. Paste it into your terminal to start " + name + ".")}
+              >
+                <PromptSymbol />
+                <code>{startCommand(name, base)}</code>
+                {note.at === name && !note.manual ? <Check /> : <Copy />}
+              </button>
+            ))}
+          </Terminal>
+          {["start", ...Object.keys(agents)].map((at) => (
+            <Fragment key={at}>{status(at)}</Fragment>
+          ))}
+        </>
       )}
-      <div className="row actions">
-      <button
-        onClick={async () => {
-          report("");
-          try {
-            setChat({ ...chat, reply: await navigator.clipboard.readText() });
-            setBlocked(false);
-          } catch {
-            setBlocked(true);
-            ref.current?.querySelector<HTMLElement>("#ask-reply")?.focus();
-          }
-        }}
-      >
-        <ClipboardPaste /> Paste
-      </button>
-      <button
-        className="primary"
-        disabled={!chat.reply.trim()}
-        onClick={() => {
-          try {
-            preview(readAnswer(chat.reply, t));
-          } catch (e) {
-            report(e instanceof Error ? e.message : "Unable to read this reply.");
-          }
-        }}
-      >
-        Preview design
-      </button>
-      <span className="hint" role="status">
-        {blocked && "Paste is blocked. Press ⌘V or Ctrl+V in the box."}
-      </span>
-      </div>
-    </dialog>
+      {tab === "ask" && (
+        <>
+          <label htmlFor="ask-request">What should change?</label>
+          <textarea
+            id="ask-request"
+            rows={4}
+            maxLength={2000}
+            placeholder="Two lines, show the Node version, warmer colors"
+            value={chat.request}
+            onChange={(e) => {
+              setChat({ ...chat, request: e.target.value });
+              setNote({ at: "", text: "", manual: "" });
+            }}
+          />
+          <div className="modal-actions">
+            <button className="primary" onClick={() => copy("brief", text, "Copied. Paste it into your AI chat.")}>
+              <Copy /> Copy for AI
+            </button>
+            <p className="hint">
+              Includes your current design and all the rules, so it works in any
+              chat.
+            </p>
+          </div>
+          {status("brief")}
+          <details className="source">
+            <summary>See what gets copied</summary>
+            <pre tabIndex={0}>{text}</pre>
+          </details>
+        </>
+      )}
+      {tab === "reply" && (
+        <>
+          <label htmlFor="ask-reply">Paste the whole reply</label>
+          <textarea
+            id="ask-reply"
+            className="reply"
+            rows={8}
+            spellCheck={false}
+            placeholder="Shellcoat finds the link or design in it."
+            value={chat.reply}
+            onChange={(e) => {
+              setChat({ ...chat, reply: e.target.value });
+              setBlocked(false);
+              report("");
+            }}
+          />
+          {problem && (
+            <div role="alert">
+              <p>{problem}</p>
+              <button
+                onClick={() =>
+                  copy(
+                    "problem",
+                    problem + "\n\nPlease send a corrected link or the complete corrected design.",
+                    "Copied. Send it to your AI.",
+                  )
+                }
+              >
+                <Copy /> Copy problem for AI
+              </button>
+              {status("problem")}
+            </div>
+          )}
+          <div className="modal-actions">
+            <button
+              className="primary"
+              disabled={!chat.reply.trim()}
+              onClick={() => {
+                try {
+                  preview(readAnswer(chat.reply, t));
+                } catch (e) {
+                  report(e instanceof Error ? e.message : "Unable to read this reply.");
+                }
+              }}
+            >
+              Preview design
+            </button>
+            <button
+              onClick={async () => {
+                report("");
+                try {
+                  setChat({ ...chat, reply: await navigator.clipboard.readText() });
+                  setBlocked(false);
+                } catch {
+                  setBlocked(true);
+                  document.getElementById("ask-reply")?.focus();
+                }
+              }}
+            >
+              <ClipboardPaste /> Paste
+            </button>
+            <p className="hint" role="status">
+              {blocked && "Paste is blocked. Press ⌘V or Ctrl+V in the box."}
+            </p>
+          </div>
+        </>
+      )}
+    </Modal>
   );
 }
 function Export({ t, close }: { t: Project; close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const pre = useRef<HTMLPreElement>(null);
   const [tab, set] = useState<(typeof formats)[number]>("Zsh");
   const [state, msg] = useState("");
-  useEffect(() => {
-    ref.current?.showModal();
-  }, []);
   const code = generate(t)[tab];
   const words = describe(t);
   return (
-    <dialog aria-labelledby="export-title" ref={ref} onClose={close}>
-      <div className="row">
-        <h2 id="export-title">Export {t.name}</h2>
-        <button aria-label="Close" onClick={close}>
-          <X />
-        </button>
-      </div>
-      {words.length > 0 && (
-        <p className="words">
-          Shows {words.join(", ").replace(", and on the right edge:,", " — and on the right edge:")}.
-        </p>
-      )}
-      <div className="tabs">
-        {formats.map((f) => (
+    <Modal
+      title={"Export " + t.name}
+      icon={<Download />}
+      className="export"
+      close={close}
+      tools={
+        <Tabs
+          label="Format"
+          options={Object.fromEntries(formats.map((f) => [f, f])) as Record<(typeof formats)[number], string>}
+          value={tab}
+          set={(f) => {
+            set(f);
+            msg("");
+          }}
+        />
+      }
+      footer={
+        <>
+          <a
+            href={"data:text/plain;charset=utf-8," + encodeURIComponent(code)}
+            className={tab === "JSON" ? "primary" : ""}
+            download={t.name.toLowerCase() + "." + tab.toLowerCase()}
+          >
+            <Download />
+            Download {tab}
+          </a>
           <button
-            key={f}
-            aria-pressed={tab === f}
-            onClick={() => {
-              set(f);
-              msg("");
+            className={tab === "JSON" ? "" : "primary"}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(code);
+                msg("Copied");
+              } catch {
+                if (!pre.current) return;
+                window.getSelection()?.selectAllChildren(pre.current);
+                msg("Press ⌘C or Ctrl+C");
+              }
             }}
           >
-            {f}
+            {state === "Copied" ? <Check /> : <Copy />}
+            <span aria-live="polite">
+              {state ||
+                (tab === "JSON"
+                  ? "Copy JSON"
+                  : tab === "Ghostty"
+                    ? "Copy settings"
+                    : "Copy code")}
+            </span>
           </button>
-        ))}
+        </>
+      }
+    >
+      <div>
+        {words.length > 0 && (
+          <p className="words">
+            Shows {words.join(", ").replace(", and on the right edge:,", " — and on the right edge:")}.
+          </p>
+        )}
+        <ExportGuide key={tab} tab={tab} t={t} />
       </div>
-      <ExportGuide key={tab} tab={tab} t={t} />
-      <details key={"code" + tab} className="source">
-        <summary>
-          View {tab}{" "}
-          {tab === "Ghostty" ? "settings" : tab === "JSON" ? "data" : "code"}
-        </summary>
-        <pre tabIndex={0}>{code}</pre>
-      </details>
-      <div className="row">
-        <a
-          href={"data:text/plain;charset=utf-8," + encodeURIComponent(code)}
-          className={tab === "JSON" ? "primary" : ""}
-          download={t.name.toLowerCase() + "." + tab.toLowerCase()}
-        >
-          <Download />
-          Download {tab}
-        </a>
-        <button
-          className={tab === "JSON" ? "" : "primary"}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(code);
-              msg("Copied");
-            } catch {
-              if (!ref.current) return;
-              ref.current.querySelector<HTMLDetailsElement>(".source")!.open =
-                true;
-              const range = document.createRange();
-              range.selectNodeContents(ref.current.querySelector("pre")!);
-              window.getSelection()?.removeAllRanges();
-              window.getSelection()?.addRange(range);
-              msg("Press ⌘C or Ctrl+C");
-            }
-          }}
-        >
-          <Copy />
-          <span aria-live="polite">
-            {state ||
-              (tab === "JSON"
-                ? "Copy JSON"
-                : tab === "Ghostty"
-                  ? "Copy settings"
-                  : "Copy code")}
-          </span>
-        </button>
-      </div>
-    </dialog>
+      <pre ref={pre} key={"code" + tab} tabIndex={0} aria-label={tab + " to copy"}>{code}</pre>
+    </Modal>
   );
 }
 function Inspector({
@@ -1100,6 +1151,7 @@ function App() {
     to.push(t);
     history.current.key = "";
     setRemoved(undefined);
+    setNotice("");
     setProject(target);
     announce(verb);
   }
@@ -1124,22 +1176,30 @@ function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  // Examples and AI replies are previewed. The draft changes only on Apply.
+  // Examples and AI replies are previewed. The draft changes only when one is used.
   const [example, setExample] = useState<Example>();
   const [proposal, setProposal] = useState<
-    ReturnType<typeof readAnswer> & { link?: boolean }
+    ReturnType<typeof readAnswer> & { from?: string }
   >();
   const [linkProblem, setLinkProblem] = useState("");
   const previewing = !!(example || proposal);
+  // While previewing, the terminal can show the draft again to compare.
+  const [mine, setMine] = useState(false);
   const browse = useCallback((next?: Example) => {
     setExample(next);
     setProposal(undefined);
     setLinkProblem("");
+    setMine(false);
+    setNotice("");
     // The link has been used, so a reload should open the draft.
     if (location.hash)
       window.history.replaceState(null, "", location.href.split("#")[0]);
   }, []);
   const [asking, setAsking] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [answers, setAnswers] = useState(firstAnswers);
+  // The next step, shown under the headline.
+  const [notice, setNotice] = useState<"" | "copied" | "used">("");
   // Kept while the page is open, so a rejected design can be revised.
   const [chat, setChat] = useState({ request: "", reply: "" });
   const [focusMode, setFocusMode] = useState(false);
@@ -1152,7 +1212,6 @@ function App() {
     setPop({ id: partId, anchor });
   }
   const [copied, setCopied] = useState(false);
-  const [tip, setTip] = useState(false);
   const stars = useStars();
   useEffect(() => startCounting(), []);
   // Ask for a star once, after the prompt has been copied.
@@ -1272,7 +1331,7 @@ function App() {
         body: (
           <p>
             Pick an example to preview it. Your draft stays untouched until you
-            choose <b>Apply</b>, and <b>Undo</b> (⌘Z) brings it back.{" "}
+            choose <b>Use this design</b>, and <b>Undo</b> (⌘Z) brings it back.{" "}
             Try <b>Project versions</b> to switch between Node.js, Go and Python.
           </p>
         ),
@@ -1416,8 +1475,8 @@ function App() {
         body: (
           <p>
             Copy Zsh, Ghostty settings or a JSON backup, with steps to try it
-            safely in <code>zsh -f</code>. <b>Edit with AI</b> lets any chat
-            assistant change the design for you to preview. Change markers share one{" "}
+            safely in <code>zsh -f</code>. <b>Edit with AI</b> lets your
+            assistant ask what you like and send designs to preview. Change markers share one{" "}
             <code>git status</code> call. Ahead and Behind share a separate
             upstream comparison.
           </p>
@@ -1475,7 +1534,7 @@ function App() {
     try {
       await navigator.clipboard.writeText(generate(t).Zsh);
       setCopied(true);
-      setTip(true);
+      setNotice("copied");
       setTimeout(() => setCopied(false), 2000);
       track("copy-zsh");
       askForStar();
@@ -1569,14 +1628,16 @@ function App() {
     try {
       const found = readLink(location.hash, t);
       if (!found) return;
-      setProposal({ ...found, link: true });
+      setProposal({ ...found, from: "a design from a link" });
       setLinkProblem("");
+      setMine(false);
     } catch (e) {
       setProposal(undefined);
       setLinkProblem(e instanceof Error ? e.message : "Unable to read this link.");
     }
     setExample(undefined);
     setAsking(false);
+    setChoosing(false);
     show(false);
     setIntro(false);
   };
@@ -1586,8 +1647,11 @@ function App() {
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
-  const changed = proposal ? summarize(t, proposal.project) : [];
-  const view = proposal?.project ?? (example ? create(t, example) : t);
+  const offer = proposal?.project ?? (example ? create(t, example) : undefined);
+  const view = offer && !mine ? offer : t;
+  // A default nobody has edited is not worth comparing with.
+  const owned = edited.current;
+  const comparison = offer && owned ? compare(t, offer) : undefined;
   const list = t.components;
   const c = list.find((x) => x.id === id) ?? list[0];
   function replace(p: Project) {
@@ -1772,6 +1836,7 @@ function App() {
   const split = view.components.some(c => c.kind === "right" && c.enabled);
   const defaultAccent = presets.find(p => p.name === t.name)!.path;
   return (
+    <TerminalTheme value={t}>
     <div className={focused ? "desk focused" : "desk"} style={{ "--glow": view.path } as CSSProperties}>
       <link rel="icon" type="image/svg+xml" href={mark} />
       <nav className="menubar" aria-label="Shellcoat">
@@ -1885,10 +1950,23 @@ function App() {
             Dress your shell.
             <span className="grad">Type it. Click it. Copy it.</span>
           </h1>
-          {tip ? (
+          {previewing ? (
+            <p className="tip" role="status">
+              Previewing{" "}
+              <b>{example ? examples[example] : proposal?.from ?? "your AI’s design"}</b>.{" "}
+              {owned
+                ? "Your own design stays as it is until you use this one."
+                : "Use it to change it and copy the code."}
+            </p>
+          ) : notice === "copied" ? (
             <p className="tip" role="status">
               Run <code>zsh -f</code>, then paste to try it safely. Close that
               shell to undo it.
+            </p>
+          ) : notice === "used" ? (
+            <p className="tip" role="status">
+              It’s yours. Copy Zsh to try it, or click any part to change it.
+              Undo brings back your last design.
             </p>
           ) : (
             <p className="sub">
@@ -1896,20 +1974,34 @@ function App() {
               click a part, copy the code.
             </p>
           )}
+          {offer ? (
           <div className="cta">
             <button
               className="primary"
-              disabled={previewing}
+              onClick={() => {
+                replace(offer);
+                setNotice("used");
+              }}
+            >
+              <Check /> Use this design
+            </button>
+            <button onClick={() => browse(undefined)}>
+              {owned ? "Keep mine" : "Cancel"}
+            </button>
+          </div>
+          ) : (
+          <div className="cta">
+            <button
+              className="primary"
               onClick={copyZsh}
             >
               {copied ? <Check /> : <Copy />}
               {copied ? "Copied" : "Copy Zsh"}
             </button>
-            <button disabled={previewing} onClick={() => setAsking(true)}>
+            <button onClick={() => setAsking(true)}>
               <MessagesSquare /> Edit with AI
             </button>
             <button
-              disabled={previewing}
               onClick={() => {
                 track("export");
                 show(true);
@@ -1918,6 +2010,7 @@ function App() {
               Export… <ArrowUpRight />
             </button>
           </div>
+          )}
           <div className="row start" data-tour="start">
             <span className="eyebrow" id="start-from">
               Start from
@@ -1944,6 +2037,9 @@ function App() {
                   .map((k) => ({ text: examples[k], run: () => browse(k) }))}
               />
             </div>
+            <button className="help-choose" onClick={() => setChoosing(true)}>
+              <Compass /> Help me choose
+            </button>
           </div>
         </header>
         {linkProblem && (
@@ -1954,8 +2050,7 @@ function App() {
                 onClick={() =>
                   navigator.clipboard
                     .writeText(
-                      linkProblem + "\n\nThe link was " + location.href +
-                        "\nRead " + site + "llms.txt and send a corrected link.",
+                      linkProblem + "\n\nRead " + site + "llms.txt and send a corrected link.",
                     )
                     .then(() => announce("Problem copied"), () => {})
                 }
@@ -1964,23 +2059,6 @@ function App() {
               </button>
               <button onClick={() => browse(undefined)}>Dismiss</button>
             </div>
-          </aside>
-        )}
-        {previewing && (
-          <aside className="row banner">
-            <strong>Previewing {example ? examples[example] : proposal?.link ? "a design from a link" : "your AI’s design"}</strong>
-            <span>
-              {proposal && (
-                <b>{changed.length ? changed.join(" · ") + ". " : "Same as your draft. "}</b>
-              )}
-              Apply to edit or export it. Cancel to return to your draft.
-              {!!proposal?.ignored.length &&
-                " Ignored unknown fields: " + proposal.ignored.slice(0, 5).join(", ") + "."}
-            </span>
-            <button onClick={() => browse(undefined)}>Cancel</button>
-            <button className="primary" onClick={() => replace(view)}>
-              Apply to draft
-            </button>
           </aside>
         )}
         <div className="desktop">
@@ -2069,6 +2147,7 @@ function App() {
                         item.kind === "right" ? <AlignRight /> :
                           <i style={{ background: item.color }} />}
                       {item.kind === "right" && item.enabled && item.side === "left" ? "Right prompt" : labels[item.kind]}
+                      {!mine && comparison?.added.includes(item.id) && <em className="tag">New</em>}
                       {item.hidden && <span className="sr-only">, hidden</span>}
                     </button>
                     {commands.length > 0 && (
@@ -2133,7 +2212,8 @@ function App() {
               segKey={previewing ? undefined : segKey}
               drop={previewing ? undefined : addPart}
               add={
-                !previewing && !touring && !intro && (
+                offer ? owned && <CompareSwitch mine={mine} set={setMine} /> :
+                !touring && !intro && (
                   <button
                     className="icon"
                     aria-label="Focus mode"
@@ -2148,6 +2228,18 @@ function App() {
               dock={!previewing && <Dock kinds={parts} add={addPart} />}
             />
           </div>
+          {offer && (
+            <div className="side">
+              <Changes
+                comparison={comparison ?? { changes: undefined, colors: [], output: false }}
+                before={t.ansi}
+                after={offer.ansi}
+                words={describe(offer)}
+                ignored={proposal?.ignored ?? []}
+                wording={proposal ? wording(t, offer) : []}
+              />
+            </div>
+          )}
           {!previewing && (
             <div className="side">
               <Window
@@ -2180,22 +2272,7 @@ function App() {
                       aria-pressed={linesOf(t) === n}
                       onClick={() => set(lines(t, n))}
                     >
-                      <span
-                        className="mini"
-                        style={{ background: t.background, color: t.path }}
-                      >
-                        <span>
-                          ~/dev
-                          <span style={{ color: t.muted }}>
-                            {n === 1 ? " main →" : " main"}
-                          </span>
-                          {n === 2 && (
-                            <span className="line2" style={{ color: t.muted }}>
-                              {lookOf(t) === "words" ? "❯" : "→"}
-                            </span>
-                          )}
-                        </span>
-                      </span>
+                      <PromptSketch after={n === 1 ? " main →" : " main"} twoLines={n === 2} />
                       {n === 1 ? "One line" : "Two lines"}
                     </button>
                   ))}
@@ -2214,17 +2291,7 @@ function App() {
                       aria-pressed={lookOf(t) === l}
                       onClick={() => set(restyle(t, l))}
                     >
-                      <span
-                        className="mini"
-                        style={{ background: t.background, color: t.path }}
-                      >
-                        <span>
-                          ~/dev
-                          <span style={{ color: t.muted }}>
-                            {l === "words" ? " on main ❯" : " │ main →"}
-                          </span>
-                        </span>
-                      </span>
+                      <PromptSketch after={l === "words" ? " on main ❯" : " │ main →"} />
                       {looks[l]}
                     </button>
                   ))}
@@ -2387,10 +2454,28 @@ function App() {
           chat={chat}
           setChat={setChat}
           close={() => setAsking(false)}
+          choose={() => {
+            setAsking(false);
+            setChoosing(true);
+          }}
           preview={(found) => {
             setExample(undefined);
             setProposal(found);
+            setMine(false);
             setAsking(false);
+          }}
+        />
+      )}
+      {choosing && (
+        <Chooser
+          t={t}
+          answers={answers}
+          set={setAnswers}
+          close={() => setChoosing(false)}
+          preview={(project, name) => {
+            browse(undefined);
+            setProposal({ project, ignored: [], from: "the " + name + " design" });
+            setChoosing(false);
           }}
         />
       )}
@@ -2400,47 +2485,46 @@ function App() {
         <Tour steps={introSteps} close={endIntro} passive />
       )}
     </div>
+    </TerminalTheme>
   );
 }
 function Shortcuts({ close }: { close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current?.showModal();
-  }, []);
-  const rows = [
-    ["⌘Z / Ctrl+Z", "Undo a change to your prompt"],
-    ["⇧⌘Z / Ctrl+Y", "Redo"],
-    ["Return", "Run a command in the terminal"],
-    ["↑ ↓", "Recall earlier commands"],
-    ["Enter on a prompt part", "Open its settings"],
-    ["Alt+← →", "Move a prompt part"],
-    ["↑ ↓ on a Prompt handle", "Move a row"],
-    ["Delete on a Prompt handle", "Remove a row"],
-    ["Esc", "Close settings, menus and tours"],
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const groups: [string, [string[], string][]][] = [
+    ["Anywhere", [
+      [mac ? ["⌘", "Z"] : ["Ctrl", "Z"], "Undo a change"],
+      [mac ? ["⇧", "⌘", "Z"] : ["Ctrl", "Y"], "Redo"],
+      [["Esc"], "Close a window, menu or tour"],
+    ]],
+    ["In the terminal", [
+      [["Return"], "Run a command"],
+      [["↑", "↓"], "Recall earlier commands"],
+    ]],
+    ["On a prompt part", [
+      [["Return"], "Open its settings"],
+      [[mac ? "⌥" : "Alt", "←", "→"], "Move it"],
+    ]],
+    ["On a handle in the Prompt window", [
+      [["↑", "↓"], "Move the row"],
+      [["Delete"], "Remove the row"],
+    ]],
   ];
   return (
-    <dialog ref={ref} aria-labelledby="keys-title" onClose={close}>
-      <div className="row">
-        <h2 id="keys-title">
-          <Keyboard /> Keyboard shortcuts
-        </h2>
-        <button aria-label="Close" onClick={close}>
-          <X />
-        </button>
-      </div>
-      <table className="keys">
-        <tbody>
-          {rows.map(([k, v]) => (
-            <tr key={k}>
-              <th>
-                <kbd>{k}</kbd>
-              </th>
-              <td>{v}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </dialog>
+    <Modal title="Keyboard shortcuts" icon={<Keyboard />} className="keys" close={close}>
+      {groups.map(([name, rows]) => (
+        <section key={name}>
+          <h3>{name}</h3>
+          <dl>
+            {rows.map(([keys, does]) => (
+              <div key={does}>
+                <dt>{does}</dt>
+                <dd>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </Modal>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
