@@ -369,7 +369,10 @@ function Preview({
         onKeyDown={editable ? (e) => segKey?.(e, c.id) : undefined}
         onClick={(e) => e.stopPropagation()}
       >
-        {c.value}
+        {/* Spaces around the text stay outside the outline. */}
+        {c.value.match(/^\s*/)![0]}
+        <span className="ink">{c.value.trim()}</span>
+        {c.value.trim() && c.value.match(/\s*$/)![0]}
       </span>
     );
     const right = parts.filter((c) => c.side === "right");

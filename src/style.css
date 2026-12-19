@@ -893,6 +893,8 @@ dialog summary {
 }
 .popup {
   position: fixed;
+  inset: auto;
+  margin: 0;
   z-index: 50;
   overflow: auto;
   overscroll-behavior: contain;
@@ -1122,7 +1124,9 @@ li i.mark {
   max-height: 380px;
   overflow-y: auto;
   scrollbar-width: thin;
-  padding-bottom: 4px;
+  /* Room for a part's outline, which scrolling would cut off. */
+  margin: -4px -6px 0;
+  padding: 4px 6px;
 }
 .term-input {
   font: inherit;
@@ -1139,12 +1143,12 @@ li i.mark {
 .screen {
   cursor: text;
 }
-.seg {
-  border-radius: 3px;
-  transition: box-shadow 0.12s;
+.seg .ink {
+  border-radius: 2px;
 }
-.seg:hover {
-  box-shadow: 0 0 0 1px currentColor;
+.seg:hover .ink:not(:empty) {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
 }
 .try {
   display: flex;
@@ -1538,10 +1542,12 @@ footer span a {
   cursor: grab;
   outline: none;
 }
-.seg.live:hover,
-.seg.live:focus-visible {
-  box-shadow: 0 0 0 1px currentColor;
+.seg.live:hover .ink:not(:empty),
+.seg.live:focus-visible .ink:not(:empty) {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
   background: #ffffff0d;
+  box-shadow: 0 0 0 2px #ffffff0d;
 }
 .center .try,
 .center .caption,
@@ -1569,7 +1575,7 @@ footer span a {
 }
 .popover .close {
   position: absolute;
-  top: 10px;
+  top: 18px;
   right: 10px;
   padding: 4px;
 }

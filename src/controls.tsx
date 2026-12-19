@@ -35,6 +35,9 @@ function Picker({
     if (!open) return;
     const anchor = button.current!,
       box = panel.current!;
+    // The top layer keeps a blurred or scrolling window from moving or
+    // clipping the panel.
+    box.showPopover?.();
     function place() {
       const r = anchor.getBoundingClientRect();
       const above = r.top - 14,
@@ -96,6 +99,7 @@ function Picker({
       {open && (
         <div
           ref={panel}
+          popover="manual"
           className={menu ? "popup options" : "popup colors"}
           id={id}
           role={menu ? "menu" : "dialog"}
