@@ -1,5 +1,5 @@
 import mark from "./shellcoat.svg?inline";
-import { Dropdown, Color } from "./controls.tsx";
+import { Dropdown, Color, Menu } from "./controls.tsx";
 import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -95,13 +95,12 @@ function Preview({
           <SquareTerminal />
           Live preview
         </h2>
-        <div className="tabs">
-          {(Object.keys(scenes) as Scene[]).map((s) => (
-            <button key={s} aria-pressed={scene === s} onClick={() => set(s)}>
-              {s}
-            </button>
-          ))}
-        </div>
+        <Dropdown
+          label="Scenario"
+          options={Object.keys(scenes)}
+          index={Object.keys(scenes).indexOf(scene)}
+          set={(i) => set(Object.keys(scenes)[i] as Scene)}
+        />
       </div>
       <div
         className="stage"
@@ -154,7 +153,6 @@ function Preview({
       </div>
       <div className="caption">
         <span>Simulated data · backdrop is browser-only</span>
-        <span>Menlo · {t.size} pt</span>
       </div>
     </section>
   );
@@ -324,12 +322,42 @@ function Export({ t, close }: { t: Project; close: () => void }) {
     </dialog>
   );
 }
-function Inspector({ c, edit }: { c: Part; edit: (d: Partial<Part>) => void }) {
+function Inspector({
+  c,
+  edit,
+  duplicate,
+  remove,
+}: {
+  c: Part;
+  edit: (d: Partial<Part>) => void;
+  duplicate: () => void;
+  remove: () => void;
+}) {
   return (
-    <aside>
-      <h2>
-        {labels[c.kind]} <span className="tag">Zsh</span>
-      </h2>
+    <section className="inspector">
+      <div className="row heading">
+        <h2>
+          {labels[c.kind]} <span className="tag">Zsh</span>
+        </h2>
+        <div className="row">
+          <button
+            className="icon"
+            aria-label={"Duplicate " + labels[c.kind]}
+            title="Duplicate"
+            onClick={duplicate}
+          >
+            <Copy />
+          </button>
+          <button
+            className="icon danger"
+            aria-label={"Remove " + labels[c.kind]}
+            title="Remove"
+            onClick={remove}
+          >
+            <Trash2 />
+          </button>
+        </div>
+      </div>
       <div className="fields">
         <label>
           Enabled
@@ -404,7 +432,7 @@ function Inspector({ c, edit }: { c: Part; edit: (d: Partial<Part>) => void }) {
           </div>
         )}
       </div>
-    </aside>
+    </section>
   );
 }
 function load() {
@@ -585,12 +613,7 @@ function App() {
         )}
         {warn && <p role="alert">{warn}</p>}
         <div className="row title">
-          <div>
-            <h1>Prompt studio</h1>
-            <p className="lede">
-              Compose a Zsh prompt, preview it with fictional data, then export.
-            </p>
-          </div>
+          <h1>Prompt studio</h1>
           <div className="row">
             {previous && !example && (
               <button
@@ -632,13 +655,27 @@ function App() {
         )}
         <div className="grid">
           <div className="sidebar">
-          <aside>
-            <h2>Prompt order</h2>
+          <section>
+            <div className="row heading">
+              <h2>Prompt order</h2>
+              {!example && (
+                <Menu
+                  label="Add component"
+                  trigger={
+                    <>
+                      <Plus />
+                      Add
+                    </>
+                  }
+                  items={kinds.map((k) => ({
+                    text: labels[k],
+                    run: () => insert(part(t, k)),
+                  }))}
+                />
+              )}
+            </div>
             {!view.components.length && (
-              <p>No components yet. Add a symbol to begin.</p>
-            )}
-            {!example && list.length > 1 && (
-              <p className="hint">Drag the handle to reorder.</p>
+              <p className="hint">No components yet. Add a symbol to begin.</p>
             )}
             <ol ref={order}>
               {segments(view, scenes[scene]).map((item, i) => (
@@ -714,45 +751,9 @@ function App() {
             <span className="sr-only" aria-live="polite">
               {announcement}
             </span>
-            {!example && (
-              <>
-                {c && (
-                  <div className="row">
-                    <button
-                      onClick={() =>
-                        insert(
-                          { ...c, id: crypto.randomUUID() },
-                          list.indexOf(c) + 1,
-                        )
-                      }
-                    >
-                      <Copy />
-                      Duplicate
-                    </button>
-                    <button
-                      className="danger"
-                      onClick={() => update(list.filter((x) => x !== c))}
-                    >
-                      <Trash2 />
-                      Remove
-                    </button>
-                  </div>
-                )}
-                <hr />
-                <h2>Add component</h2>
-                <div className="library">
-                  {kinds.map((k) => (
-                    <button key={k} onClick={() => insert(part(t, k))}>
-                      <Plus />
-                      {labels[k]}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </aside>
+          </section>
           {!example && (
-            <aside>
+            <section>
               <div className="row heading">
                 <h2>
                   <Palette />
@@ -769,7 +770,6 @@ function App() {
                   Reset
                 </button>
               </div>
-              <p className="hint">Keeps order, text and failure colors.</p>
               <div className="themes">
                 {presets.map((p) => (
                   <button
@@ -787,9 +787,10 @@ function App() {
                   </button>
                 ))}
               </div>
-              <h3>
-                Terminal <span className="tag">Ghostty</span>
-              </h3>
+              <details className="terminal">
+                <summary>
+                  Terminal settings <span className="tag">Ghostty</span>
+                </summary>
               <div className="fields">
                 <Color
                   label="Text & cursor"
@@ -812,7 +813,8 @@ function App() {
                   <span className="static">Bar only</span>
                 </div>
               </div>
-            </aside>
+              </details>
+            </section>
           )}
           </div>
           <div className="workspace">
@@ -829,6 +831,10 @@ function App() {
                 edit={(delta) =>
                   update(list.map((x) => (x === c ? { ...x, ...delta } : x)))
                 }
+                duplicate={() =>
+                  insert({ ...c, id: crypto.randomUUID() }, list.indexOf(c) + 1)
+                }
+                remove={() => update(list.filter((x) => x !== c))}
               />
             )}
           </div>

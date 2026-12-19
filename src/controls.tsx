@@ -11,11 +11,13 @@ function Picker({
   label,
   trigger,
   menu = false,
+  className,
   children,
 }: {
   label: string;
   trigger: ReactNode;
   menu?: boolean;
+  className?: string;
   children: (close: () => void) => ReactNode;
 }) {
   const id = useId();
@@ -48,7 +50,7 @@ function Picker({
     }
     place();
     const initial = box.querySelector<HTMLElement>(
-      '[aria-checked="true"], input[type=text]',
+      '[aria-checked="true"], [role=menuitem], input[type=text]',
     );
     initial?.focus({ preventScroll: true });
     if (menu && initial)
@@ -72,7 +74,7 @@ function Picker({
     <div className="picker">
       <button
         ref={button}
-        className={menu ? "choice" : "hex"}
+        className={className ?? (menu ? "choice" : "hex")}
         aria-label={label}
         aria-haspopup={menu ? "menu" : "dialog"}
         aria-controls={open ? id : undefined}
@@ -178,6 +180,38 @@ export function Dropdown({
         }
       </Picker>
     </div>
+  );
+}
+
+/** A menu of one-off actions, such as adding a component. */
+export function Menu({
+  label,
+  trigger,
+  items,
+}: {
+  label: string;
+  trigger: ReactNode;
+  items: { text: string; icon?: ReactNode; run: () => void }[];
+}) {
+  return (
+    <Picker menu label={label} className="action" trigger={trigger}>
+      {(close) =>
+        items.map((item, i) => (
+          <button
+            key={item.text}
+            role="menuitem"
+            tabIndex={i === 0 ? 0 : -1}
+            onClick={() => {
+              close();
+              item.run();
+            }}
+          >
+            {item.text}
+            {item.icon}
+          </button>
+        ))
+      }
+    </Picker>
   );
 }
 
