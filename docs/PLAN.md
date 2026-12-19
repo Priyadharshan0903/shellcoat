@@ -100,7 +100,7 @@ Test on clean Zsh and Oh My Zsh in isolated environments. Verify readable layout
 
 ## Next session
 
-Finish the offline browser checks above. Milestone 2 is complete. Next is the agreed visual roadmap: a Look picker (Plain, Words, optional Blocks with a labeled Nerd Font requirement), project versions (Node, Go, Python, package) read from files rather than commands, and realistic preview output with a 16-color ANSI palette in the Ghostty export. The founder moved away from filled powerline segments, so Blocks must stay optional.
+Finish the offline browser checks above. Milestone 2 is complete. The Look picker has Plain and Words (branch feature/look-picker): `restyle()` changes prefix, suffix and symbol text only, `lookOf()` detects the active look, and tests/looks.mjs checks Words in real Zsh. Words shows change markers as `main !?`; grouped brackets like `[!?]` need generator support. Still to do from the visual roadmap: optional Blocks with a labeled Nerd Font requirement, project versions (Node, Go, Python, package) read from files rather than commands, and realistic preview output with a 16-color ANSI palette in the Ghostty export. The founder moved away from filled powerline segments, so Blocks must stay optional.
 
 ### GitHub Pages deployment preparation
 

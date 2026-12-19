@@ -38,7 +38,7 @@ Use **Add** in Prompt order to insert a component. Git markers land after your b
 
 Use the **Scenario** menu to compare Session, Directory, Clean Git, Dirty Git, Failure, Recovery and Remote. Open **Simulated values** to change the path, branch, staged, unstaged, untracked or conflicted files, exit code, how long the last command took, and whether it is an SSH session. Editing switches to the Custom scenario. These values are fictional and never exported.
 
-Appearance includes Glacier, Matcha and Ember. Ghostty colors, font size and cursor sit under **Terminal settings**. Selecting a palette updates normal component and terminal colors while keeping prompt behavior and font size. Drafts save locally when supported. The editor migrates the original shellcoat draft to shellcoat.v2 and leaves the old key intact. Export a JSON backup before moving the HTML file or switching browsers.
+Appearance has a **Look** and a **Palette**. Looks change punctuation only: **Plain** (`~/dev │ main* [1] →`) or **Words** (`~/dev on main * ✗ 1 ❯`, in the style of Starship). Palettes include Glacier, Matcha and Ember. Ghostty colors, font size and cursor sit under **Terminal settings**. Selecting a palette updates normal component and terminal colors while keeping prompt behavior and font size. Drafts save locally when supported. The editor migrates the original shellcoat draft to shellcoat.v2 and leaves the old key intact. Export a JSON backup before moving the HTML file or switching browsers.
 
 ## Export
 
