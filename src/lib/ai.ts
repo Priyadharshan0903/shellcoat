@@ -10,7 +10,7 @@ import {
 } from "./project.ts";
 
 /**
- * Read a design from an AI reply. src/brief.ts writes the request.
+ * Read a design from an AI reply. src/lib/brief.ts writes the request.
  * The model only edits the design. Shellcoat validates it and writes the Zsh.
  * Replies are untrusted data: they are parsed as JSON and never evaluated.
  */
