@@ -45,7 +45,8 @@ import {
   part,
   paint,
   create,
-  segments,
+  layout,
+  structural,
   kinds,
   labels,
   symbols,
@@ -115,7 +116,10 @@ function NumberField({
   const read = (v: string) => {
     if (v.trim() === "") return undefined;
     const n = Number(v);
-    return Number.isFinite(n) && n >= 0 && n <= max && (!integer || Number.isInteger(n))
+    return Number.isFinite(n) &&
+      n >= 0 &&
+      n <= max &&
+      (!integer || Number.isInteger(n))
       ? n
       : null;
   };
@@ -243,20 +247,33 @@ function Preview({
   edit: (d: Partial<Context>) => void;
   select?: (id: string) => void;
 }) {
-  function prompt(context: Context) {
-    return segments(t, context)
-      .filter((c) => !c.hidden)
-      .map((c) => (
-        <span
-          key={c.id}
-          style={{ fontWeight: c.bold ? 700 : 400, color: c.color }}
-          title={labels[c.kind]}
-          onClick={() => select?.(c.id)}
-        >
-          {c.value}
+  // One prompt line: left parts, then the typed command, with the right
+  // side pinned to the far edge of the last line, as Zsh draws RPROMPT.
+  function line(context: Context, command = "", cursor = false) {
+    const parts = layout(t, context).filter((c) => !c.hidden);
+    const span = (c: (typeof parts)[number]) => (
+      <span
+        key={c.id}
+        style={{ fontWeight: c.bold ? 700 : 400, color: c.color }}
+        title={labels[c.kind]}
+        onClick={() => select?.(c.id)}
+      >
+        {c.value}
+      </span>
+    );
+    const right = parts.filter((c) => c.side === "right");
+    return (
+      <div className="pline">
+        <span className="pl">
+          {parts.filter((c) => c.side === "left").map(span)}
+          {command}
+          {cursor && <span className="cursor" />}
         </span>
-      ));
+        {right.length > 0 && <span className="pr">{right.map(span)}</span>}
+      </div>
+    );
   }
+  const out = (text: string) => <div style={{ color: t.muted }}>{text}</div>;
   return (
     <section className="preview">
       <div className="row">
@@ -271,10 +288,7 @@ function Preview({
           set={(i) => set(Object.keys(scenes)[i] as Scene)}
         />
       </div>
-      <div
-        className="stage"
-        style={{ "--glow": t.path } as CSSProperties}
-      >
+      <div className="stage" style={{ "--glow": t.path } as CSSProperties}>
         <div
           className="screen"
           style={{
@@ -287,50 +301,39 @@ function Preview({
             <i />
             {ctx.path} — zsh
           </div>
-          {scene === "Session" && <p>{prompt(desk)}cd ~/dev/shellcoat</p>}
+          {scene === "Session" && (
+            <div className="entry">{line(desk, "cd ~/dev/shellcoat")}</div>
+          )}
           {scene === "Directory" && (
-            <p>
-              {prompt(desk)}ls
-              <br />
-              design notes.md projects
-            </p>
+            <div className="entry">
+              {line(desk, "ls")}
+              {out("design notes.md   projects")}
+            </div>
           )}
           {["Session", "Dirty Git", "Clean Git"].includes(scene) && (
-            <p>
-              {prompt(ctx.dirty ? dirty : cleanRepo)}git status -s
-              {ctx.dirty && (
-                <>
-                  <br />
-                  <span style={{ color: t.muted }}> M src/main.tsx</span>
-                </>
-              )}
-            </p>
+            <div className="entry">
+              {line(ctx.dirty ? dirty : cleanRepo, "git status -s")}
+              {ctx.dirty && out(" M src/main.tsx")}
+            </div>
           )}
           {["Session", "Failure", "Recovery"].includes(scene) && (
-            <p>
-              {prompt(dirty)}cat todo.md
-              <br />
-              <span style={{ color: t.muted }}>
-                cat: todo.md: No such file or directory
-              </span>
-            </p>
+            <div className="entry">
+              {line(dirty, "cat todo.md")}
+              {out("cat: todo.md: No such file or directory")}
+            </div>
           )}
-          {scene === "Recovery" && <p>{prompt(failed)}true</p>}
+          {scene === "Recovery" && (
+            <div className="entry">{line(failed, "true")}</div>
+          )}
           {scene === "Remote" && (
-            <p>
-              {prompt(cleanRepo)}ssh build-box
-              <br />
-              <span style={{ color: t.muted }}>
-                Last login: Fri Dec 19 09:12 from laptop
-              </span>
-              <br />
-              {prompt(remote)}git pull
-              <br />
-              <span style={{ color: t.muted }}>Already up to date.</span>
-            </p>
+            <div className="entry">
+              {line(cleanRepo, "ssh build-box")}
+              {out("Last login: Fri Dec 19 09:12 from laptop")}
+              {line(remote, "git pull")}
+              {out("Already up to date.")}
+            </div>
           )}
-          {prompt(ctx)}
-          <span className="cursor" />
+          <div className="entry">{line(ctx, "", true)}</div>
         </div>
       </div>
       <div className="caption">
@@ -553,6 +556,13 @@ function Inspector({
           </button>
         </div>
       </div>
+      {structural(c.kind) && (
+        <p className="hint">
+          {c.kind === "newline"
+            ? "Everything after this row starts on a new line. Put your symbol after it for a two-line prompt."
+            : "Everything below this row prints at the right edge of the terminal (Zsh RPROMPT). Good for exit status and duration."}
+        </p>
+      )}
       <div className="fields">
         <label>
           Enabled
@@ -562,77 +572,85 @@ function Inspector({
             onChange={() => edit({ enabled: !c.enabled })}
           />
         </label>
-        <label>
-          Bold
-          <input
-            type="checkbox"
-            checked={c.bold}
-            onChange={() => edit({ bold: !c.bold })}
-          />
-        </label>
-        {c.kind === "duration" && (
-          <Dropdown
-            label="Show after"
-            options={limits.map(seconds)}
-            index={limits.indexOf(c.threshold)}
-            set={(i) => edit({ threshold: limits[i] })}
-          />
-        )}
-        {c.kind === "directory" && (
-          <Dropdown
-            label="Path depth"
-            options={[
-              "Full path",
-              "Current folder",
-              ...Array.from({ length: 98 }, (_, i) => String(i + 2)),
-            ]}
-            index={c.depth}
-            set={(depth) => edit({ depth })}
-          />
-        )}
-        {(["symbol", "literal", "dirty"].includes(c.kind)
-          ? (["text", "prefix", "suffix"] as const)
-          : (["prefix", "suffix"] as const)
-        ).map((k) => (
-          <label key={k}>
-            {k[0].toUpperCase() + k.slice(1)}
-            <input
-              type="text"
-              value={c[k]}
-              onChange={(e) => edit({ [k]: clean(e.target.value) })}
-            />
-          </label>
-        ))}
-        <Color label="Color" value={c.color} set={(color) => edit({ color })} />
-        <label>
-          Recolor on failure
-          <input
-            type="checkbox"
-            checked={!!c.failureColor}
-            onChange={() =>
-              edit({ failureColor: c.failureColor ? "" : "#FF9795" })
-            }
-          />
-        </label>
-        {c.failureColor && (
-          <Color
-            label="Failure color"
-            value={c.failureColor}
-            set={(failureColor) => edit({ failureColor })}
-          />
-        )}
-        {c.kind === "symbol" && (
-          <div className="tabs">
-            {symbols.map((text) => (
-              <button
-                key={text}
-                aria-pressed={c.text === text}
-                onClick={() => edit({ text })}
-              >
-                {text}
-              </button>
+        {!structural(c.kind) && (
+          <>
+            <label>
+              Bold
+              <input
+                type="checkbox"
+                checked={c.bold}
+                onChange={() => edit({ bold: !c.bold })}
+              />
+            </label>
+            {c.kind === "duration" && (
+              <Dropdown
+                label="Show after"
+                options={limits.map(seconds)}
+                index={limits.indexOf(c.threshold)}
+                set={(i) => edit({ threshold: limits[i] })}
+              />
+            )}
+            {c.kind === "directory" && (
+              <Dropdown
+                label="Path depth"
+                options={[
+                  "Full path",
+                  "Current folder",
+                  ...Array.from({ length: 98 }, (_, i) => String(i + 2)),
+                ]}
+                index={c.depth}
+                set={(depth) => edit({ depth })}
+              />
+            )}
+            {(["symbol", "literal", "dirty"].includes(c.kind)
+              ? (["text", "prefix", "suffix"] as const)
+              : (["prefix", "suffix"] as const)
+            ).map((k) => (
+              <label key={k}>
+                {k[0].toUpperCase() + k.slice(1)}
+                <input
+                  type="text"
+                  value={c[k]}
+                  onChange={(e) => edit({ [k]: clean(e.target.value) })}
+                />
+              </label>
             ))}
-          </div>
+            <Color
+              label="Color"
+              value={c.color}
+              set={(color) => edit({ color })}
+            />
+            <label>
+              Recolor on failure
+              <input
+                type="checkbox"
+                checked={!!c.failureColor}
+                onChange={() =>
+                  edit({ failureColor: c.failureColor ? "" : "#FF9795" })
+                }
+              />
+            </label>
+            {c.failureColor && (
+              <Color
+                label="Failure color"
+                value={c.failureColor}
+                set={(failureColor) => edit({ failureColor })}
+              />
+            )}
+            {c.kind === "symbol" && (
+              <div className="tabs">
+                {symbols.map((text) => (
+                  <button
+                    key={text}
+                    aria-pressed={c.text === text}
+                    onClick={() => edit({ text })}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>
@@ -750,8 +768,8 @@ function App() {
         body: (
           <p>
             Your prompt, left to right. Drag the ⠿ handle to reorder, or focus
-            it and press ↑ ↓. Hover a row and press × to remove it, with Undo
-            if you change your mind. Hidden parts say why.
+            it and press ↑ ↓. Hover a row and press × to remove it, with Undo if
+            you change your mind. Hidden parts say why.
           </p>
         ),
       },
@@ -774,8 +792,14 @@ function App() {
               <li>
                 <b>User &amp; host</b> — only over SSH
               </li>
+              <li>
+                <b>New line</b> and <b>Right side</b> — drag them to make a
+                two-line prompt or put status on the right
+              </li>
             </ul>
-            <p>Git markers land after your branch; User &amp; host goes first.</p>
+            <p>
+              Git markers land after your branch; User &amp; host goes first.
+            </p>
           </>
         ),
       },
@@ -850,8 +874,8 @@ function App() {
         enter: draft,
         body: (
           <p>
-            Palettes recolor the prompt without changing order or rules.
-            Ghostty colors and font size sit under <b>Terminal settings</b>.
+            Palettes recolor the prompt without changing order or rules. Ghostty
+            colors and font size sit under <b>Terminal settings</b>.
           </p>
         ),
       },
@@ -915,6 +939,7 @@ function App() {
   // anything else before a trailing symbol, otherwise at the end.
   function slot(k: Kind) {
     if (k === "host") return 0;
+    if (k === "right") return list.length;
     const git: Kind[] = ["branch", "dirty", ...changes];
     if (git.includes(k)) {
       const after = list.map((c) => git.includes(c.kind)).lastIndexOf(true);
@@ -980,11 +1005,9 @@ function App() {
       // Settle from wherever the pointer left it into the new slot.
       li.style.transition = "transform 0.18s ease";
       li.style.transform = "";
-      li.addEventListener(
-        "transitionend",
-        () => (li.style.transition = ""),
-        { once: true },
-      );
+      li.addEventListener("transitionend", () => (li.style.transition = ""), {
+        once: true,
+      });
     }
     document.body.classList.remove("grabbing");
     drag(undefined);
@@ -1064,7 +1087,9 @@ function App() {
   useEffect(() => {
     if (!refocus) return;
     order.current
-      ?.querySelector<HTMLButtonElement>(`[data-id="${CSS.escape(refocus)}"] .grip`)
+      ?.querySelector<HTMLButtonElement>(
+        `[data-id="${CSS.escape(refocus)}"] .grip`,
+      )
       ?.focus();
     focusGrip(undefined);
   }, [refocus, t]);
@@ -1194,189 +1219,206 @@ function App() {
         )}
         <div className="grid">
           <div className="sidebar">
-          <section data-tour="order">
-            <div className="row heading">
-              <h2>Prompt order</h2>
-              {!example && (
-                <Menu
-                  label="Add component"
-                  trigger={
-                    <>
-                      <Plus />
-                      Add
-                    </>
-                  }
-                  items={kinds.map((k) => ({
-                    text: labels[k],
-                    run: () => insert(part(t, k), slot(k)),
-                  }))}
-                />
-              )}
-            </div>
-            {!view.components.length && (
-              <p className="hint">No components yet. Add a symbol to begin.</p>
-            )}
-            <ol ref={order}>
-              {segments(view, ctx).map((item, i) => (
-                <li
-                  key={item.id}
-                  data-id={item.id}
-                  className={
-                    (!example && item.id === c?.id ? "chosen" : "") +
-                    (dragging === item.id ? " dragging" : "")
-                  }
-                >
-                  {!example && (
-                    <button
-                      className="grip"
-                      aria-label={
-                        "Reorder " +
-                        labels[item.kind] +
-                        ", position " +
-                        (i + 1) +
-                        " of " +
-                        list.length +
-                        ". Use arrow keys to move."
-                      }
-                      onPointerDown={(e) => startDrag(e, item.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Delete" || e.key === "Backspace") {
-                          e.preventDefault();
-                          remove(item.id);
-                          return;
-                        }
-                        const by =
-                          e.key === "ArrowUp"
-                            ? -1
-                            : e.key === "ArrowDown"
-                              ? 1
-                              : 0;
-                        if (!by) return;
-                        e.preventDefault();
-                        const to = i + by;
-                        if (to < 0 || to >= list.length) return;
-                        move(i, to);
-                        focusGrip(item.id);
-                        announce(
-                          labels[item.kind] +
-                            " moved to position " +
-                            (to + 1) +
-                            " of " +
-                            list.length,
-                        );
-                      }}
-                    >
-                      <GripVertical />
-                    </button>
-                  )}
-                  <button
-                    className="pick"
-                    disabled={!!example}
-                    aria-pressed={!example && item.id === c?.id}
-                    onClick={() => select(item.id)}
-                  >
-                    <i style={{ background: item.color }} />
-                    {labels[item.kind]}
-                    {item.hidden && <em>Hidden</em>}
-                  </button>
-                  {!example && (
-                    <button
-                      className="icon row-remove"
-                      aria-label={"Remove " + labels[item.kind]}
-                      title="Remove"
-                      onClick={() => remove(item.id)}
-                    >
-                      <X />
-                    </button>
-                  )}
-                  {item.hidden && <small>{item.hidden}</small>}
-                </li>
-              ))}
-              {dragging && (
-                <li ref={dropSlot} className="drop-slot" aria-hidden="true" />
-              )}
-            </ol>
-            {removed && !example && (
-              <p className="undo-row">
-                Removed {labels[removed.part.kind]}
-                <button onClick={restoreRemoved}>Undo</button>
-                <button
-                  className="icon"
-                  aria-label="Dismiss"
-                  onClick={() => setRemoved(undefined)}
-                >
-                  <X />
-                </button>
-              </p>
-            )}
-            <span className="sr-only" aria-live="polite">
-              {announcement}
-            </span>
-          </section>
-          {!example && (
-            <section data-tour="appearance">
+            <section data-tour="order">
               <div className="row heading">
-                <h2>
-                  <Palette />
-                  Appearance
-                </h2>
-                <button
-                  className="quiet"
-                  title={"Reset to " + t.name + " defaults"}
-                  onClick={() =>
-                    replace(migrate(presets.find((p) => p.name === t.name)!))
-                  }
-                >
-                  <RotateCcw />
-                  Reset
-                </button>
+                <h2>Prompt order</h2>
+                {!example && (
+                  <Menu
+                    label="Add component"
+                    trigger={
+                      <>
+                        <Plus />
+                        Add
+                      </>
+                    }
+                    items={kinds
+                      .filter(
+                        (k) =>
+                          k !== "right" ||
+                          !list.some((c) => c.kind === "right"),
+                      )
+                      .map((k) => ({
+                        text: labels[k],
+                        run: () => insert(part(t, k), slot(k)),
+                      }))}
+                  />
+                )}
               </div>
-              <div className="themes">
-                {presets.map((p) => (
-                  <button
-                    key={p.name}
-                    aria-pressed={p.name === t.name}
-                    onClick={() => set(paint(t, p))}
+              {!view.components.length && (
+                <p className="hint">
+                  No components yet. Add a symbol to begin.
+                </p>
+              )}
+              <ol ref={order}>
+                {layout(view, ctx).map((item, i) => (
+                  <li
+                    key={item.id}
+                    data-id={item.id}
+                    className={
+                      (!example && item.id === c?.id ? "chosen" : "") +
+                      (dragging === item.id ? " dragging" : "")
+                    }
                   >
-                    <span
-                      className="mini"
-                      style={{ background: p.background, color: p.path }}
+                    {!example && (
+                      <button
+                        className="grip"
+                        aria-label={
+                          "Reorder " +
+                          labels[item.kind] +
+                          ", position " +
+                          (i + 1) +
+                          " of " +
+                          list.length +
+                          ". Use arrow keys to move."
+                        }
+                        onPointerDown={(e) => startDrag(e, item.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Delete" || e.key === "Backspace") {
+                            e.preventDefault();
+                            remove(item.id);
+                            return;
+                          }
+                          const by =
+                            e.key === "ArrowUp"
+                              ? -1
+                              : e.key === "ArrowDown"
+                                ? 1
+                                : 0;
+                          if (!by) return;
+                          e.preventDefault();
+                          const to = i + by;
+                          if (to < 0 || to >= list.length) return;
+                          move(i, to);
+                          focusGrip(item.id);
+                          announce(
+                            labels[item.kind] +
+                              " moved to position " +
+                              (to + 1) +
+                              " of " +
+                              list.length,
+                          );
+                        }}
+                      >
+                        <GripVertical />
+                      </button>
+                    )}
+                    <button
+                      className="pick"
+                      disabled={!!example}
+                      aria-pressed={!example && item.id === c?.id}
+                      onClick={() => select(item.id)}
                     >
-                      ~/dev <span style={{ color: p.muted }}>→</span>
-                    </span>
-                    {p.name}
-                  </button>
+                      <i
+                        className={structural(item.kind) ? "mark" : ""}
+                        style={
+                          structural(item.kind)
+                            ? undefined
+                            : { background: item.color }
+                        }
+                      />
+                      {labels[item.kind]}
+                      {item.hidden && <em>Hidden</em>}
+                    </button>
+                    {!example && (
+                      <button
+                        className="icon row-remove"
+                        aria-label={"Remove " + labels[item.kind]}
+                        title="Remove"
+                        onClick={() => remove(item.id)}
+                      >
+                        <X />
+                      </button>
+                    )}
+                    {item.hidden && <small>{item.hidden}</small>}
+                  </li>
                 ))}
-              </div>
-              <details className="terminal">
-                <summary>
-                  Terminal settings <span className="tag">Ghostty</span>
-                </summary>
-              <div className="fields">
-                <Color
-                  label="Text & cursor"
-                  value={t.foreground}
-                  set={(foreground) => set({ ...t, foreground })}
-                />
-                <Color
-                  label="Background"
-                  value={t.background}
-                  set={(background) => set({ ...t, background })}
-                />
-                <Dropdown
-                  label="Font size"
-                  options={Array.from({ length: 9 }, (_, i) => String(12 + i))}
-                  index={t.size - 12}
-                  set={(i) => set({ ...t, size: i + 12 })}
-                />
-                <div className="row">
-                  Cursor shape
-                  <span className="static">Bar only</span>
-                </div>
-              </div>
-              </details>
+                {dragging && (
+                  <li ref={dropSlot} className="drop-slot" aria-hidden="true" />
+                )}
+              </ol>
+              {removed && !example && (
+                <p className="undo-row">
+                  Removed {labels[removed.part.kind]}
+                  <button onClick={restoreRemoved}>Undo</button>
+                  <button
+                    className="icon"
+                    aria-label="Dismiss"
+                    onClick={() => setRemoved(undefined)}
+                  >
+                    <X />
+                  </button>
+                </p>
+              )}
+              <span className="sr-only" aria-live="polite">
+                {announcement}
+              </span>
             </section>
-          )}
+            {!example && (
+              <section data-tour="appearance">
+                <div className="row heading">
+                  <h2>
+                    <Palette />
+                    Appearance
+                  </h2>
+                  <button
+                    className="quiet"
+                    title={"Reset to " + t.name + " defaults"}
+                    onClick={() =>
+                      replace(migrate(presets.find((p) => p.name === t.name)!))
+                    }
+                  >
+                    <RotateCcw />
+                    Reset
+                  </button>
+                </div>
+                <div className="themes">
+                  {presets.map((p) => (
+                    <button
+                      key={p.name}
+                      aria-pressed={p.name === t.name}
+                      onClick={() => set(paint(t, p))}
+                    >
+                      <span
+                        className="mini"
+                        style={{ background: p.background, color: p.path }}
+                      >
+                        ~/dev <span style={{ color: p.muted }}>→</span>
+                      </span>
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+                <details className="terminal">
+                  <summary>
+                    Terminal settings <span className="tag">Ghostty</span>
+                  </summary>
+                  <div className="fields">
+                    <Color
+                      label="Text & cursor"
+                      value={t.foreground}
+                      set={(foreground) => set({ ...t, foreground })}
+                    />
+                    <Color
+                      label="Background"
+                      value={t.background}
+                      set={(background) => set({ ...t, background })}
+                    />
+                    <Dropdown
+                      label="Font size"
+                      options={Array.from({ length: 9 }, (_, i) =>
+                        String(12 + i),
+                      )}
+                      index={t.size - 12}
+                      set={(i) => set({ ...t, size: i + 12 })}
+                    />
+                    <div className="row">
+                      Cursor shape
+                      <span className="static">Bar only</span>
+                    </div>
+                  </div>
+                </details>
+              </section>
+            )}
           </div>
           <div className="workspace">
             <Preview

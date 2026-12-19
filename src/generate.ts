@@ -1,4 +1,10 @@
-import { valid, changes, type Project, type Part } from "./project.ts";
+import {
+  valid,
+  changes,
+  place,
+  type Project,
+  type Part,
+} from "./project.ts";
 
 // Quote once for Zsh parsing, double percent signs for the later prompt expansion.
 function quote(s: string) {
@@ -8,7 +14,8 @@ function quote(s: string) {
     "'"
   );
 }
-function emit(c: Part) {
+function emit(c: Part, target = "PROMPT") {
+  if (c.kind === "newline") return "  " + target + "+=$'\\n'\n";
   let value = quote(c.text),
     condition = "";
   switch (c.kind) {
@@ -57,7 +64,8 @@ function emit(c: Part) {
     shade +
     "  " +
     (condition ? condition + " && " : "") +
-    "PROMPT+=" +
+    target +
+    "+=" +
     style +
     quote(c.prefix) +
     value +
@@ -69,6 +77,17 @@ function emit(c: Part) {
 export function generate(t: Project) {
   if (!valid(t)) throw Error("Invalid project");
   const active = t.components.filter((c) => c.enabled);
+  // Split by side using the same rule as the preview. Layout markers and
+  // parts the layout drops (a second Right side, New line on the right)
+  // emit nothing.
+  const where = place(t.components);
+  const left: Part[] = [],
+    right: Part[] = [];
+  t.components.forEach((c, i) => {
+    if (!c.enabled || where[i].note || c.kind === "right") return;
+    (where[i].side === "right" ? right : left).push(c);
+  });
+  const owns = t.components.some((c) => c.kind === "right" && c.enabled);
   const branch = active.some((c) => c.kind === "branch");
   const dirty = active.some((c) => c.kind === "dirty");
   const split = changes.filter((k) => active.some((c) => c.kind === k));
@@ -129,7 +148,7 @@ export function generate(t: Project) {
   done`
       : "");
   return {
-    Zsh: `# Load after your existing theme. Owns the left prompt.
+    Zsh: `# Load after your existing theme. Owns the left prompt${owns ? " and the right prompt" : ""}.
 autoload -Uz add-zsh-hook
 unsetopt prompt_subst prompt_bang
 setopt prompt_percent
@@ -146,7 +165,9 @@ add-zsh-hook preexec _shellcoat_preexec
   emulate -L zsh
   local shade${timing}${remote}${git}
   PROMPT=''
-${active.map(emit).join("")}  return 0
+${left.map((c) => emit(c)).join("")}${
+    owns ? "  RPROMPT=''\n" + right.map((c) => emit(c, "RPROMPT")).join("") : ""
+  }  return 0
 }
 add-zsh-hook precmd _shellcoat_prompt
 `,

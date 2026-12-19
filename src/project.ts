@@ -13,8 +13,12 @@ export const labels = {
   duration: "Duration",
   symbol: "Symbol",
   literal: "Literal text",
+  newline: "New line",
+  right: "Right side",
 };
 export type Kind = keyof typeof labels;
+/** Layout markers: they place other parts and have no text or color. */
+export const structural = (k: Kind) => k === "newline" || k === "right";
 /** Markers that each read one part of `git status --porcelain`. */
 export const changes = ["staged", "unstaged", "untracked", "conflicts"] as const;
 export type Change = (typeof changes)[number];
@@ -29,6 +33,7 @@ export const examples = {
   everyday: "Everyday Git",
   minimal: "Minimal",
   remote: "Remote work",
+  builds: "Long builds",
   empty: "Start empty",
 };
 export type Example = keyof typeof examples;
@@ -120,6 +125,8 @@ export function part(
       literal: " │ ",
       duration: "",
       host: "",
+      newline: "",
+      right: "",
       directory: "",
       branch: "",
       exit: "",
@@ -149,13 +156,23 @@ export function create(p: Project, example: Example): Project {
         ? ["directory", "exit", "symbol"]
         : example === "remote"
           ? ["host", "directory", "branch", "dirty", "exit", "symbol"]
-          : ["directory", "branch", "dirty", "exit", "symbol"];
+          : example === "builds"
+            ? ["directory", "branch", "dirty", "newline", "symbol", "right", "exit", "duration"]
+            : ["directory", "branch", "dirty", "exit", "symbol"];
   return {
     ...p,
     components: order.map((kind) => {
       const c = part(p, kind, kind);
       if (kind === "symbol")
-        Object.assign(c, { prefix: " ", suffix: " ", failureColor: "#FF9795" });
+        Object.assign(c, {
+          // On its own line the symbol needs no leading space.
+          prefix: example === "builds" ? "" : " ",
+          suffix: " ",
+          failureColor: "#FF9795",
+        });
+      // On the right, the exit code reads better without brackets.
+      if (example === "builds" && kind === "exit")
+        Object.assign(c, { prefix: " ✗ ", suffix: "" });
       return c;
     }),
   };
@@ -345,6 +362,12 @@ export function segments(p: Project, ctx: Context) {
         value = (ctx.user ?? "") + "@" + (ctx.host ?? "").split(".")[0];
         if (!ctx.ssh) hidden ||= "Local session · try Remote";
         break;
+      case "newline":
+        value = "\n";
+        break;
+      case "right":
+        value = "";
+        break;
       case "duration":
         if (ctx.duration === undefined || ctx.duration < 0) {
           value = "";
@@ -359,8 +382,37 @@ export function segments(p: Project, ctx: Context) {
     return {
       ...c,
       hidden,
-      value: c.prefix + value + c.suffix,
+      value: structural(c.kind) ? value : c.prefix + value + c.suffix,
       color: ctx.status && c.failureColor ? c.failureColor : c.color,
     };
   });
+}
+
+/**
+ * Which side each part prints on. Parts after the first enabled Right side
+ * go to RPROMPT. The right prompt is a single line, so New line there is
+ * ignored. The Zsh generator and the preview both use this.
+ */
+export function place(components: Part[]) {
+  const cut = components.findIndex((c) => c.kind === "right" && c.enabled);
+  return components.map((c, i) => {
+    const side: "left" | "right" = cut >= 0 && i > cut ? "right" : "left";
+    let note = "";
+    if (c.kind === "right" && c.enabled && i !== cut)
+      note = "Only the first Right side counts";
+    else if (i === cut && !components.slice(i + 1).some((x) => x.enabled))
+      note = "Drag parts below this row to show them on the right";
+    else if (c.kind === "newline" && side === "right")
+      note = "The right side is one line";
+    return { side, note };
+  });
+}
+/** Segments with their side, plus reasons for parts that layout hides. */
+export function layout(p: Project, ctx: Context) {
+  const where = place(p.components);
+  return segments(p, ctx).map((c, i) => ({
+    ...c,
+    side: where[i].side,
+    hidden: c.hidden || where[i].note,
+  }));
 }

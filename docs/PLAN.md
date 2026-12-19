@@ -79,6 +79,9 @@ Done and tested:
 - The visible "Prompt studio" heading was removed (kept for screen readers); Start from leads the page.
 - **SSH**: a User & host component renders `%n@%m` only when `SSH_CONNECTION`, `SSH_CLIENT` or `SSH_TTY` is set, checked once per prompt and emitted only when enabled. Real names are filled in by Zsh at runtime; exports contain none. The preview trims the host at the first dot like `%m`. A Remote scenario shows the same checkout locally, then over SSH, and Simulated values adds an SSH toggle with fictional User and Host. The Remote work example (host, directory, branch, dirty, exit, symbol) is published now that its behavior exists. Tests (tests/ssh.mjs) run Zsh with each SSH variable set and with none, and check the example exports no names.
 
+- **New line and Right side**: New line is a component that breaks the prompt; Right side is a divider row, and everything below it goes to RPROMPT. One `place()` rule in src/project.ts decides each part's side for the preview, the list and the generator: only the first enabled Right side counts, New line on the right is ignored, and both cases show a reason in the list. The generator only writes RPROMPT when a Right side is enabled, so a user's own RPROMPT is otherwise untouched. The preview pins the right side to the edge of the prompt's last line, as Zsh draws it. The Long builds example (directory, branch, dirty, New line, symbol | exit, duration) is published. Tests (tests/layout.mjs) expand PROMPT and RPROMPT in `zsh -f` for two-line prompts, a disabled divider, a stray New line, a second divider and an empty right side; a manual interactive check under `script` showed `✗ 1 3.3s` on the right after a failed slow command.
+- Prompt order rows have their own remove button, Delete key and Undo, and dragging lifts the row with a drop outline.
+
 Remaining in this milestone: direct preview selection polish; multiline and right prompt; undo across editor operations.
 
 ### Original scope
@@ -95,7 +98,7 @@ Test on clean Zsh and Oh My Zsh in isolated environments. Verify readable layout
 
 ## Next session
 
-Finish the offline browser checks above. Continue milestone 2 with multiline and right prompt (RPROMPT), then undo across editor operations, preserving the v2 migration path and preview parity checks.
+Finish the offline browser checks above. Finish milestone 2 with undo across editor operations. Then the agreed visual roadmap: a Look picker (Plain, Words, optional Blocks with a labeled Nerd Font requirement), project versions (Node, Go, Python, package) read from files rather than commands, and realistic preview output with a 16-color ANSI palette in the Ghostty export. The founder moved away from filled powerline segments, so Blocks must stay optional.
 
 ### GitHub Pages deployment preparation
 

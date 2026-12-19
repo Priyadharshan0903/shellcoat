@@ -12,6 +12,7 @@ A visual editor for Zsh prompts and Ghostty colors. Build your prompt from compo
 ## Features
 
 - **Compose a prompt from parts.** Directory, Git branch, dirty marker, staged `+`, unstaged `!`, untracked `?`, conflicts `=`, exit status, command duration, user and host, symbols and literal text. Drag to reorder, or use the keyboard.
+- **Two lines and a right side.** Drop in **New line** for a prompt symbol on its own line, and drag parts below **Right side** to pin them to the terminal's right edge.
 - **Preview before you commit.** A simulated terminal shows the prompt in a clean checkout, a dirty one, after a failure, over SSH, or with values you type yourself. Nothing runs on your machine.
 - **Readable Zsh output.** Each component only adds code when it is enabled. All Git markers share one `git status` call per prompt. Duration uses a `preexec` hook and never shows a stale time.
 - **Ghostty colors** and three palettes (Glacier, Matcha, Ember) that recolor the prompt without changing its behavior.
@@ -31,9 +32,9 @@ Choose **Tour** in the header for a guided walkthrough. It highlights each area,
 
 Choose **System**, **Light** or **Dark** in the header. System follows your device. The website preference is saved separately from the terminal palette and stays out of exports.
 
-Preview Everyday Git, Minimal, Remote work or Start empty. Apply an example to replace the composition, or cancel to keep editing. Undo replacement restores the previous draft after applying an example, resetting or importing.
+Preview Everyday Git, Minimal, Remote work, Long builds or Start empty. Apply an example to replace the composition, or cancel to keep editing. Undo replacement restores the previous draft after applying an example, resetting or importing.
 
-Use **Add** in Prompt order to insert a component. Git markers land after your branch, User & host goes first, and anything else goes before a trailing symbol. Duplicate or remove the selected component from the icons in its settings header. Drag a row's handle to reorder it; the row lifts and a dashed outline shows where it will land. Or focus the handle and press ↑ or ↓. Remove a row with its × button (shown on hover and on the selected row) or Delete on the focused handle, and use **Undo** to bring it back. Select a row or a visible segment to edit its settings. Use prefixes and suffixes for punctuation that should disappear with a segment.
+Use **Add** in Prompt order to insert a component. Git markers land after your branch, User & host goes first, and anything else goes before a trailing symbol. Duplicate or remove the selected component from the icons in its settings header. Drag a row's handle to reorder it; the row lifts and a dashed outline shows where it will land. Or focus the handle and press ↑ or ↓. Remove a row with its × button (shown on hover and on the selected row) or Delete on the focused handle, and use **Undo** to bring it back. Select a row or a visible segment to edit its settings. Use prefixes and suffixes for punctuation that should disappear with a segment. Add **New line** to break the prompt, and **Right side** to send everything below it to the right edge (Zsh `RPROMPT`); the list explains when one of them has no effect.
 
 Use the **Scenario** menu to compare Session, Directory, Clean Git, Dirty Git, Failure, Recovery and Remote. Open **Simulated values** to change the path, branch, staged, unstaged, untracked or conflicted files, exit code, how long the last command took, and whether it is an SSH session. Editing switches to the Custom scenario. These values are fictional and never exported.
 
@@ -46,6 +47,7 @@ Choose **Export theme** and select a format. Each tab gives numbered steps. Open
 - **Zsh** sets the left prompt with a precmd hook. To test, start a fresh `zsh -f` and paste the reviewed code there; `exit` returns you to your usual shell. It enables PROMPT_PERCENT, disables PROMPT_SUBST and PROMPT_BANG and may conflict with an existing theme.
   - **User & host** appears only when `SSH_CONNECTION`, `SSH_CLIENT` or `SSH_TTY` is set, using Zsh's own `%n@%m`. Exports contain no real names.
   - **Git markers** (Dirty, Staged, Unstaged, Untracked, Conflicts) share one `git status --porcelain` call per prompt, which skips the untracked scan when no marker needs it. Git status runs at each prompt and can be slow in very large repositories.
+  - **Right side** makes the code own `RPROMPT` too; without it your existing right prompt is left alone. New line uses `$'\n'`.
   - **Duration** loads zsh/datetime and adds a preexec hook that times each command. Set **Show after** to choose the threshold.
 - **Ghostty** provides background, foreground, font size and cursor settings. Review and merge only the settings you want. The preview uses browser fonts and approximate sizing. The decorative backdrop is only part of the website.
 - **JSON** saves the full v2 project. Use Import JSON to restore it. Invalid files leave the current draft intact.

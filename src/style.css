@@ -1079,6 +1079,29 @@ dialog .row:last-child {
   }
 }
 
+/* Preview prompt lines: right side pinned to the edge of the last line. */
+.entry {
+  margin: 0 0 14px;
+}
+.pline {
+  display: flex;
+  align-items: flex-end;
+  gap: 2ch;
+}
+.pl {
+  flex: 1;
+  min-width: 0;
+}
+.pr {
+  flex: none;
+  white-space: pre;
+}
+li i.mark {
+  background: none;
+  box-shadow: none;
+  border: 1.5px dashed var(--icon);
+}
+
 /* Credit */
 footer {
   width: min(1200px, calc(100% - 32px));
