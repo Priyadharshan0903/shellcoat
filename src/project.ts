@@ -501,6 +501,7 @@ export function lookOf(p: Project): Look | undefined {
  * Nothing else changes.
  */
 export function lines(p: Project, n: 1 | 2): Project {
+  if (linesOf(p) === n) return p;
   const where = place(p.components);
   let comps = p.components.filter(
     (c, i) => !(c.kind === "newline" && where[i].side === "left"),
@@ -561,4 +562,18 @@ export function accent(p: Project, color: string): Project {
       c.kind === "directory" ? { ...c, color } : c,
     ),
   };
+}
+
+/** Insert on the left unless extending an existing group of Git markers. */
+export function insertionIndex(list: Part[], kind: Kind): number {
+  if (kind === "host") return 0;
+  if (kind === "right") return list.length;
+  const git: Kind[] = ["branch", "dirty", ...changes];
+  if (git.includes(kind)) {
+    const index = list.map((c) => git.includes(c.kind)).lastIndexOf(true);
+    if (index >= 0) return index + 1;
+  }
+  const cut = list.findIndex((c) => c.kind === "right" && c.enabled);
+  const end = cut < 0 ? list.length : cut;
+  return kind !== "symbol" && list[end - 1]?.kind === "symbol" ? end - 1 : end;
 }

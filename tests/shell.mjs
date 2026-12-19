@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { start, run, opening, REPO, LIMIT } from "../src/shell.ts";
+import { start, run, simulate, opening, REPO, LIMIT } from "../src/shell.ts";
 
 // Run several commands, returning the final shell and the last output.
 function play(...commands) {
@@ -98,4 +98,27 @@ test("input is data: nothing is evaluated, long input is cut", () => {
   const long = play("echo " + "x".repeat(LIMIT * 2));
   assert.equal(text(long.output).length, LIMIT - "echo ".length);
   assert.equal(run(start(), "clear").clear, true);
+});
+
+test("remote commands cannot change the local checkout", () => {
+  const { ctx } = play(...opening, "ssh build-box", "git switch -c remote", "git add .", "exit");
+  assert.equal(ctx.branch, "main");
+  assert.equal(ctx.staged, false);
+  assert.equal(ctx.unstaged, true);
+  assert.equal(play("ssh ops@build-box").ctx.user, "ops");
+});
+
+test("manual paths, Git flags and SSH agree with commands", () => {
+  let s = simulate(start(), { path: "~/work", branch: "demo", untracked: true });
+  assert.match(text(run(s, "git status").output), /On branch demo/);
+  s = run(s, "git add .").shell;
+  s = run(run(s, "cd ~").shell, "cd ~/work").shell;
+  assert.equal(s.ctx.staged, true);
+  const remote = run(simulate(s, { ssh: true }), "git commit -m test").shell;
+  assert.equal(remote.ctx.dirty, false);
+  assert.deepEqual(simulate(remote, { ssh: false }), s);
+  assert.equal(run(remote, "exit").shell.ctx.staged, true);
+  s = simulate(s, { branch: "" });
+  assert.equal(s.ctx.dirty, false);
+  assert.equal(run(s, "git status").shell.ctx.status, 128);
 });

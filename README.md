@@ -25,15 +25,17 @@ Dress your shell. Shellcoat is a Zsh prompt editor you use like a terminal: type
 
 The page is a dark desktop. The **menu bar** holds **File** (Copy Zsh, Export, Import JSON, Reset), **Look** (one or two lines, Plain or Words) and **Help** (Quick start, Full tour, Keyboard shortcuts), plus undo, redo and a decorative clock. First-time visitors get a three-step quick start that moves on as they act: run `false`, click a part of the prompt, copy the code.
 
+**Focus mode** expands the terminal and hides the headline, side windows and dock. Use **Show desktop** to bring them back. Your command history and unfinished input stay in place. Finish or dismiss Quick start first.
+
 **The terminal** is pretend. Type a command and press Return, use ↑ to recall, or click a **Try** chip. `help` lists every command; the restart button in the terminal's title bar starts over. Everything you type is treated as text and never run. Hidden parts in the Prompt window name a command that would reveal them. **Set values directly**, under the terminal, changes the path, branch, Git changes, exit code, duration or SSH by hand. None of this is exported.
 
 **Edit the prompt** by clicking any part in the terminal's last line, or a row in the **Prompt** window: its settings open beside it (a bottom sheet on phones). In the terminal, drag a part sideways or press Alt+←/→ on it to move it. In the Prompt window, drag a row's handle, or press ↑/↓ on it; × or Delete removes a row. **New line** breaks the prompt; parts below **Right side** go to the right edge (Zsh `RPROMPT`). **In plain words** describes the prompt as a sentence.
 
 **Add parts** from the dock at the bottom (click, press Enter, or drag onto the terminal) or the **Add** menu in the Prompt window. Git markers land after your branch, User & host goes first, and anything else goes before a trailing symbol.
 
-**Start from** Everyday Git, Minimal, Remote work, Long builds or Start empty. Examples preview without touching your draft until you apply them. Every change, including applying, importing and resetting, can be undone with ↶ or ⌘Z (Ctrl+Z) and redone with ↷ or ⇧⌘Z. Typing in one field or one drag counts as one step.
+**Start from** Everyday Git, Minimal, Remote work, Long builds or Start empty. During a preview, File, Look, undo, redo and export are paused. Apply the example to edit it or cancel to resume your draft. Every change, including applying, importing and resetting, can be undone with ↶ or ⌘Z (Ctrl+Z) and redone with ↷ or ⇧⌘Z. Typing in one field or one drag counts as one step.
 
-The **Look** window has **Lines** (One line, Two lines), **Style** (Plain, Words) and **Accent** (nine colours or a custom one for the path). Ghostty background, text, font size and cursor sit under **Terminal settings**. Drafts save in your browser. Export a JSON backup before moving the HTML file or switching browsers.
+The **Look** window has **Lines** (One line, Two lines), **Style** (Plain, Words) and **Accent** (nine colours or a custom one for the path). **Reset accent** restores the default directory color. **File → Reset to defaults** replaces the whole draft. Ghostty background, text, font size and cursor sit under **Terminal settings**. Drafts save in your browser. Export a JSON backup before moving the HTML file or switching browsers.
 
 ## Export
 

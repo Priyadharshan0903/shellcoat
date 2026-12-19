@@ -98,6 +98,13 @@ Add SSH, then language detection, then optional Kubernetes and cloud context. De
 
 Test on clean Zsh and Oh My Zsh in isolated environments. Verify readable layouts at mobile and desktop widths, keyboard interaction, color contrast and true offline export. Document configuration conflicts. Decide on licensing, repository and hosting before publication. Consider a Go CLI only after manual export is reliable. Design preview, backup, idempotent application and restoration together.
 
+## Editor polish · feature/editor-polish
+
+- Preview mode protects the current draft from menu and history actions. Look resets the path accent independently.
+- The simulated shell remembers the latest custom Git folder and restores local state on SSH exit. Manual controls and typed Git commands share the same session.
+- Selecting the current line layout preserves component IDs and history. New lines go on the left. The prompt list distinguishes right-side components and the dock groups related parts.
+- Focus mode keeps the terminal mounted. Offline Chrome checks covered switching modes, preview safeguards, Long builds, new line placement and undo. Mobile and cross-browser checks remain open.
+
 ## Next session
 
 The living-terminal redesign (docs/REDESIGN.md) is complete on `feature/desktop-redesign`. 
@@ -105,4 +112,4 @@ Finish the offline browser checks above. Milestone 2 is complete. The Look picke
 
 ### GitHub Pages deployment preparation
 
-Added `.github/workflows/pages.yml` for tested deployments from main. The README covers Pages setup and manual reruns. First hosted verification is pending. Check the deployed URL, reload a draft and try a JSON round trip there.
+Added `.github/workflows/pages.yml` for tested deployments from master. The README covers Pages setup and manual reruns. First hosted verification is pending. Check the deployed URL, reload a draft and try a JSON round trip there.

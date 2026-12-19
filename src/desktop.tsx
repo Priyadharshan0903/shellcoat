@@ -23,7 +23,7 @@ import {
   Type,
   X,
 } from "lucide-react";
-import { labels, type Kind, type Project } from "./project.ts";
+import { labels, place, type Kind, type Project } from "./project.ts";
 
 /** The drag type used when a dock item is dropped on the terminal. */
 export const PART = "application/x-shellcoat-part";
@@ -195,6 +195,7 @@ export function Dock({
         return (
           <button
             key={k}
+            data-group-start={["branch", "exit", "symbol"].includes(k) || undefined}
             draggable
             title={"Add " + labels[k] + " (or drag onto the terminal)"}
             aria-label={"Add " + labels[k]}
@@ -235,9 +236,9 @@ export function Clock() {
 /** The prompt in plain words, so nobody has to read Zsh to know what it does. */
 export function describe(p: Project) {
   const words: string[] = [];
-  let right = false;
-  for (const c of p.components) {
-    if (!c.enabled) continue;
+  const positions = place(p.components);
+  for (const [i, c] of p.components.entries()) {
+    if (!c.enabled || positions[i].note) continue;
     switch (c.kind) {
       case "host":
         words.push("your user and machine, only over SSH");
@@ -283,8 +284,7 @@ export function describe(p: Project) {
         words.push("then a new line");
         break;
       case "right":
-        if (!right) words.push("and on the right edge:");
-        right = true;
+        words.push("and on the right edge:");
         break;
     }
   }

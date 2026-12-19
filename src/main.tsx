@@ -19,6 +19,7 @@ import {
 } from "./desktop.tsx";
 import {
   start,
+  simulate as editSession,
   run,
   opening,
   suggestions,
@@ -41,6 +42,8 @@ import {
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
+  Maximize2,
+  Minimize2,
   RotateCcw,
   Copy,
   Download,
@@ -72,7 +75,7 @@ import {
   restore,
   parse,
   part,
-  paint,
+  insertionIndex,
   create,
   layout,
   structural,
@@ -814,6 +817,7 @@ function App() {
     setProject(next);
   }
   function travel(from: Project[], to: Project[], verb: string) {
+    if (example) return;
     const target = from.pop();
     if (!target) return;
     to.push(t);
@@ -835,7 +839,7 @@ function App() {
       if (k !== "z" && k !== "y") return;
       // Text fields keep the browser's own undo; dialogs and the tour too.
       const el = e.target as HTMLElement;
-      if (el.closest?.("input[type=text], textarea, dialog, .tour")) return;
+      if (el.closest?.("input, textarea, dialog, .tour")) return;
       e.preventDefault();
       if (k === "y" || e.shiftKey) undoRef.current.redo();
       else undoRef.current.undo();
@@ -844,6 +848,7 @@ function App() {
     return () => window.removeEventListener("keydown", key);
   }, []);
   const [example, browse] = useState<Example>();
+  const [focusMode, setFocusMode] = useState(false);
   const [id, select] = useState(t.components[0]?.id);
   // Part settings open in a popover beside what was clicked.
   const [pop, setPop] = useState<{ id: string; anchor: string }>();
@@ -1229,14 +1234,7 @@ function App() {
   }
   // Simulated values edit the live session directly.
   function simulate(delta: Partial<Context>) {
-    setTerm((prev) => {
-      const next = { ...prev.shell.ctx, ...delta };
-      // Outside Git there is nothing to be dirty, matching the real prompt.
-      if (!next.branch) for (const k of changes) next[k] = false;
-      // The dirty marker reflects any of the four kinds of change.
-      next.dirty = changes.some((k) => next[k]);
-      return { ...prev, shell: { ...prev.shell, ctx: next } };
-    });
+    setTerm((prev) => ({ ...prev, shell: editSession(prev.shell, delta) }));
   }
   const [open, show] = useState(false);
   const [warn, message] = useState("");
@@ -1267,20 +1265,6 @@ function App() {
     next.splice(index, 0, item);
     update(next);
     select(item.id);
-  }
-  // Where a new component goes: Git markers right after the last Git part,
-  // anything else before a trailing symbol, otherwise at the end.
-  function slot(k: Kind) {
-    if (k === "host") return 0;
-    if (k === "right") return list.length;
-    const git: Kind[] = ["branch", "dirty", ...changes];
-    if (git.includes(k)) {
-      const after = list.map((c) => git.includes(c.kind)).lastIndexOf(true);
-      if (after >= 0) return after + 1;
-    }
-    return list.at(-1)?.kind === "symbol" && k !== "symbol"
-      ? list.length - 1
-      : list.length;
   }
   function move(from: number, to: number, key = "") {
     if (to < 0 || to >= list.length || to === from) return;
@@ -1437,7 +1421,7 @@ function App() {
   );
   const addPart = (k: Kind) => {
     const item = part(t, k);
-    insert(item, slot(k));
+    insert(item, insertionIndex(list, k));
     announce(labels[k] + " added");
   };
   openFirst.current = () => {
@@ -1446,8 +1430,11 @@ function App() {
   };
   const editing = pop && !example ? list.find((x) => x.id === pop.id) : undefined;
   const words = describe(view);
+  const focused = focusMode && !example && !touring && !intro;
+  const split = view.components.some(c => c.kind === "right" && c.enabled);
+  const defaultAccent = presets.find(p => p.name === t.name)!.path;
   return (
-    <div className="desk" style={{ "--glow": view.path } as CSSProperties}>
+    <div className={focused ? "desk focused" : "desk"} style={{ "--glow": view.path } as CSSProperties}>
       <link rel="icon" type="image/svg+xml" href={mark} />
       <nav className="menubar" aria-label="Shellcoat">
         <strong className="brand">
@@ -1455,6 +1442,7 @@ function App() {
           Shellcoat
         </strong>
         <Menu
+          disabled={!!example}
           label="File"
           trigger="File"
           items={[
@@ -1474,7 +1462,7 @@ function App() {
             },
           ]}
         />
-        <Menu label="Look" trigger="Look" items={[
+        <Menu disabled={!!example} label="Look" trigger="Look" items={[
                 ...(Object.keys(looks) as Look[]).map((l) => ({
                   text: looks[l] + " style",
                   icon: lookOf(t) === l ? <Check /> : undefined,
@@ -1504,7 +1492,7 @@ function App() {
           className="icon"
           aria-label="Undo"
           title="Undo (⌘Z)"
-          disabled={!history.current.past.length}
+          disabled={!!example || !history.current.past.length}
           onClick={undo}
         >
           <Undo2 />
@@ -1513,7 +1501,7 @@ function App() {
           className="icon"
           aria-label="Redo"
           title="Redo (⇧⌘Z)"
-          disabled={!history.current.future.length}
+          disabled={!!example || !history.current.future.length}
           onClick={redo}
         >
           <Redo2 />
@@ -1597,6 +1585,12 @@ function App() {
             <code className="pill">
               paste into <b>zsh -f</b> to try safely
             </code>
+            {!example && !touring && !intro && (
+              <button aria-pressed={focused} onClick={() => setFocusMode(!focused)}>
+                {focused ? <Minimize2 /> : <Maximize2 />}
+                {focused ? "Show desktop" : "Focus mode"}
+              </button>
+            )}
           </div>
           <div className="row start" data-tour="start">
             <span className="eyebrow" id="start-from">
@@ -1618,7 +1612,7 @@ function App() {
         {example && (
           <aside className="row banner">
             <strong>Previewing {examples[example]}</strong>
-            <span>Your draft is unchanged.</span>
+            <span>Apply to edit or export this example. Cancel to return to your draft.</span>
             <button onClick={() => browse(undefined)}>Cancel</button>
             <button className="primary" onClick={() => replace(view)}>
               Apply to draft
@@ -1655,11 +1649,14 @@ function App() {
                   No components yet. Add a symbol to begin.
                 </p>
               )}
+              {split && <p className="eyebrow side-label">Left prompt</p>}
               <ol ref={order}>
                 {layout(view, ctx).map((item, i) => (
                   <li
                     key={item.id}
                     data-id={item.id}
+                    data-side={item.side}
+                    data-divider={item.kind === "right" && item.enabled && item.side === "left" || undefined}
                     className={
                       (!example && item.id === c?.id ? "chosen" : "") +
                       (dragging === item.id ? " dragging" : "")
@@ -1727,7 +1724,7 @@ function App() {
                             : { background: item.color }
                         }
                       />
-                      {labels[item.kind]}
+                      {item.kind === "right" && item.enabled && item.side === "left" ? "Right prompt" : labels[item.kind]}
                       {item.hidden && <em>Hidden</em>}
                     </button>
                     {!example && (
@@ -1797,13 +1794,11 @@ function App() {
                 actions={
                   <button
                     className="quiet"
-                    title="Reset to defaults"
-                    onClick={() =>
-                      replace(migrate(presets.find((p) => p.name === t.name)!))
-                    }
+                    title="Restore the default directory color"
+                    onClick={() => set(accent(t, defaultAccent))}
                   >
                     <RotateCcw />
-                    Reset
+                    Reset accent
                   </button>
                 }
               >

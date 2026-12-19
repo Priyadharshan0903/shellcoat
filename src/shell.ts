@@ -22,7 +22,9 @@ export type Shell = {
   /** Git state of the one pretend repository, kept while outside it. */
   repo: Repo;
   /** The local session to return to after `exit` from SSH. */
-  local?: Context;
+  local?: Shell;
+  /** The most recent user-defined folder and its independent Git state. */
+  custom?: { path: string; repo: Repo };
 };
 export type Result = { shell: Shell; output: Line[]; clear?: boolean };
 
@@ -59,8 +61,10 @@ const line = (text: string, tone: Tone = "plain"): Line => ({ text, tone });
 const inRepo = (path: string) => path === REPO || path.startsWith(REPO + "/");
 
 /** Prompt context for a folder, using the remembered repository state. */
-function at(ctx: Context, repo: Repo, path: string): Context {
-  const git = inRepo(path);
+function at(ctx: Context, shell: Shell, path: string): Context {
+  const custom = shell.custom?.path === path ? shell.custom.repo : undefined;
+  const repo = custom ?? shell.repo;
+  const git = custom ? !!repo.branch : inRepo(path);
   const flags = {
     staged: git && repo.staged,
     unstaged: git && repo.unstaged,
@@ -117,18 +121,32 @@ function resolve(from: string, target: string) {
 
 /** Remember Git changes made while in the repository. */
 function remember(s: Shell, ctx: Context): Shell {
-  if (!inRepo(ctx.path)) return { ...s, ctx };
-  return {
-    ...s,
-    ctx,
-    repo: {
-      branch: ctx.branch || s.repo.branch,
-      staged: !!ctx.staged,
-      unstaged: !!ctx.unstaged,
-      untracked: !!ctx.untracked,
-      conflicts: !!ctx.conflicts,
-    },
+  const repo = {
+    branch: ctx.branch,
+    staged: !!ctx.staged,
+    unstaged: !!ctx.unstaged,
+    untracked: !!ctx.untracked,
+    conflicts: !!ctx.conflicts,
   };
+  if (!inRepo(ctx.path)) {
+    if (!ctx.branch && ctx.path !== s.custom?.path) return { ...s, ctx };
+    return { ...s, ctx, custom: { path: ctx.path, repo } };
+  }
+  return { ...s, ctx, repo };
+}
+
+/** Manual controls and typed commands share one simulated session. */
+export function simulate(s: Shell, delta: Partial<Context>): Shell {
+  if (delta.ssh === false && s.local) return s.local;
+  if (delta.ssh && !s.ctx.ssh) {
+    s = { ...s, local: s, ctx: { ...s.ctx, host: "build-box" } };
+  }
+  const ctx = { ...s.ctx, ...delta };
+  if (!ctx.branch) {
+    ctx.staged = ctx.unstaged = ctx.untracked = ctx.conflicts = false;
+  }
+  ctx.dirty = !!(ctx.staged || ctx.unstaged || ctx.untracked || ctx.conflicts);
+  return remember(s, ctx);
 }
 
 export function run(s: Shell, raw: string): Result {
@@ -141,7 +159,7 @@ export function run(s: Shell, raw: string): Result {
     out.push(line(text, "red"));
     ctx.status = status;
   };
-  const git = inRepo(ctx.path) && !!ctx.branch;
+  const git = !!ctx.branch;
   const here = folders[ctx.path];
 
   switch (cmd) {
@@ -169,11 +187,11 @@ export function run(s: Shell, raw: string): Result {
       break;
     case "cd": {
       const to = resolve(ctx.path, args[0] ?? "~");
-      if (to !== "~" && !folders[to] && !ctx.ssh) {
+      if (to !== "~" && !folders[to] && to !== s.custom?.path && !ctx.ssh) {
         fail("cd: no such file or directory: " + (args[0] ?? ""));
         break;
       }
-      ctx = at(ctx, s.repo, to);
+      ctx = at(ctx, s, to);
       if (ctx.ssh && !folders[to]) ctx.path = to;
       break;
     }
@@ -238,11 +256,11 @@ export function run(s: Shell, raw: string): Result {
       return {
         shell: {
           ...s,
-          local: { ...ctx, duration: QUICK },
+          local: s,
           ctx: {
-            ...at(ctx, s.repo, REPO),
+            ...at(ctx, s, REPO),
             ssh: true,
-            user: "dev",
+            user: args[0].includes("@") ? args[0].split("@")[0] : "dev",
             host: args[0].replace(/^[^@]*@/, ""),
             duration: 0.8,
           },
@@ -257,7 +275,7 @@ export function run(s: Shell, raw: string): Result {
       }
       out.push(line("Connection to " + ctx.host + " closed.", "muted"));
       return {
-        shell: { ...s, ctx: at({ ...s.local, status: 0 }, s.repo, s.local.path), local: undefined },
+        shell: { ...s.local, ctx: { ...s.local.ctx, status: 0, duration: QUICK } },
         output: out,
       };
     case "git": {

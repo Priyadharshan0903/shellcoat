@@ -11,12 +11,14 @@ function Picker({
   label,
   trigger,
   menu = false,
+  disabled = false,
   className,
   children,
 }: {
   label: string;
   trigger: ReactNode;
   menu?: boolean;
+  disabled?: boolean;
   className?: string;
   children: (close: () => void) => ReactNode;
 }) {
@@ -74,6 +76,7 @@ function Picker({
     <div className="picker">
       <button
         ref={button}
+        disabled={disabled}
         className={className ?? (menu ? "choice" : "hex")}
         aria-label={label}
         aria-haspopup={menu ? "menu" : "dialog"}
@@ -188,13 +191,15 @@ export function Menu({
   label,
   trigger,
   items,
+  disabled,
 }: {
+  disabled?: boolean;
   label: string;
   trigger: ReactNode;
   items: { text: string; icon?: ReactNode; run: () => void }[];
 }) {
   return (
-    <Picker menu label={label} className="action" trigger={trigger}>
+    <Picker menu disabled={disabled} label={label} className="action" trigger={trigger}>
       {(close) =>
         items.map((item, i) => (
           <button
