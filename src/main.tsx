@@ -1786,18 +1786,20 @@ function App() {
                       onClick={() => set(lines(t, n))}
                     >
                       <span
-                        className="mini stack"
+                        className="mini"
                         style={{ background: t.background, color: t.path }}
                       >
-                        ~/dev
-                        <span style={{ color: t.muted }}>
-                          {n === 1 ? "\u00a0main →" : "\u00a0main"}
-                        </span>
-                        {n === 2 && (
-                          <span className="line2" style={{ color: t.muted }}>
-                            {lookOf(t) === "words" ? "❯" : "→"}
+                        <span>
+                          ~/dev
+                          <span style={{ color: t.muted }}>
+                            {n === 1 ? " main →" : " main"}
                           </span>
-                        )}
+                          {n === 2 && (
+                            <span className="line2" style={{ color: t.muted }}>
+                              {lookOf(t) === "words" ? "❯" : "→"}
+                            </span>
+                          )}
+                        </span>
                       </span>
                       {n === 1 ? "One line" : "Two lines"}
                     </button>
@@ -1821,9 +1823,11 @@ function App() {
                         className="mini"
                         style={{ background: t.background, color: t.path }}
                       >
-                        ~/dev
-                        <span style={{ color: t.muted }}>
-                          {l === "words" ? " on main ❯" : " │ main →"}
+                        <span>
+                          ~/dev
+                          <span style={{ color: t.muted }}>
+                            {l === "words" ? " on main ❯" : " │ main →"}
+                          </span>
                         </span>
                       </span>
                       {looks[l]}

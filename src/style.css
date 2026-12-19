@@ -1821,3 +1821,58 @@ kbd {
     transition: none;
   }
 }
+
+/* Look window alignment: equal tiles, padded swatches, one-row fields. */
+.w-look .looks {
+  align-items: stretch;
+}
+.w-look .looks button {
+  justify-content: start;
+}
+.w-look .looks .mini {
+  height: 48px;
+  display: grid;
+  align-content: center;
+  line-height: 1.4;
+  padding: 0 6px;
+  font-size: 11px;
+  letter-spacing: -0.2px;
+  white-space: pre;
+  overflow: hidden;
+}
+.w-look .looks .mini .line2 {
+  display: block;
+}
+.w-look .accents {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 0;
+  padding: 4px 2px;
+  justify-items: center;
+}
+.w-look .accents button {
+  width: 22px;
+  height: 22px;
+}
+.w-look .accents button:hover {
+  transform: scale(1.12);
+}
+/* Side windows are narrow: keep label and control on one row. */
+.side .picker .choice,
+.side .picker .hex,
+.side .fields input[type="text"],
+.side .static {
+  width: 128px;
+}
+.side .fields > .row {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+.side .fields {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.side .fields > .row > :first-child,
+.side .fields > label {
+  white-space: nowrap;
+}
