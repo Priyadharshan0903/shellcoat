@@ -494,3 +494,71 @@ export function lookOf(p: Project): Look | undefined {
     );
   });
 }
+
+/**
+ * One line or two. Two lines puts a New line before the last prompt symbol
+ * on the left, so the path sits above and you type after the symbol below.
+ * Nothing else changes.
+ */
+export function lines(p: Project, n: 1 | 2): Project {
+  const where = place(p.components);
+  let comps = p.components.filter(
+    (c, i) => !(c.kind === "newline" && where[i].side === "left"),
+  );
+  if (n === 1)
+    return {
+      ...p,
+      components: comps.map((c, i) =>
+        c.kind === "symbol" && i > 0 && c.prefix === ""
+          ? { ...c, prefix: " " }
+          : c,
+      ),
+    };
+  const side = place(comps);
+  let at = -1;
+  comps.forEach((c, i) => {
+    if (c.kind === "symbol" && c.enabled && side[i].side === "left") at = i;
+  });
+  const br = part(p, "newline");
+  if (at < 0) {
+    // No symbol yet: add one on the new line, before any right side.
+    const cut = comps.findIndex((c) => c.kind === "right" && c.enabled);
+    const end = cut < 0 ? comps.length : cut;
+    const symbol = { ...part(p, "symbol"), prefix: "", suffix: " " };
+    comps = [...comps.slice(0, end), br, symbol, ...comps.slice(end)];
+  } else {
+    const symbol = { ...comps[at], prefix: comps[at].prefix.trimStart() };
+    comps = [...comps.slice(0, at), br, symbol, ...comps.slice(at + 1)];
+  }
+  return { ...p, components: comps };
+}
+export function linesOf(p: Project): 1 | 2 {
+  const where = place(p.components);
+  return p.components.some(
+    (c, i) => c.kind === "newline" && c.enabled && where[i].side === "left",
+  )
+    ? 2
+    : 1;
+}
+
+/** Accent colours for the path, the part people look at most. */
+export const accents = [
+  "#9FF5FF",
+  "#8AB4FF",
+  "#C3A6FF",
+  "#FF9AB8",
+  "#FF9795",
+  "#FFB37A",
+  "#FFE1A3",
+  "#BDFFD5",
+  "#F4F3EE",
+];
+export function accent(p: Project, color: string): Project {
+  return {
+    ...p,
+    path: color,
+    components: p.components.map((c) =>
+      c.kind === "directory" ? { ...c, color } : c,
+    ),
+  };
+}

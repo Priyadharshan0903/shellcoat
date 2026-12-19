@@ -8,7 +8,7 @@ A developer should be able to describe the work they do, open a relevant example
 
 The founder liked the original compact A prompt and the Ghostty-inspired A+ refinement. He asked for the entire path to be heavier and brighter than the surrounding text. The existing agnoster username and filled blue powerline path were what he wanted to move away from. Keep a one-line default, a bold full path, restrained Git details and an exit code near the symbol. Make each choice editable, including removing the path.
 
-The prototype put Glacier, Matcha and Ember at the top. During review, the founder pointed out that this makes color feel like the whole product. The three palettes are still useful under Appearance. Choosing one should leave order, behavior, visibility and custom text intact.
+The prototype put Glacier, Matcha and Ember at the top. During review, the founder pointed out that this makes color feel like the whole product. The three palettes were later removed from the page (19 December 2026) in favour of One line / Two lines, Plain / Words and an accent colour; they remain in the data model for older drafts and defaults. Choosing one should leave order, behavior, visibility and custom text intact.
 
 ## Experience to design for
 

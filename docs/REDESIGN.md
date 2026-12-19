@@ -78,6 +78,13 @@ The current site reads like a settings panel: a list on the left, a preview in a
 - [x] README screenshots retaken; knowledge base and plans updated.
 - [x] Pull request from `feature/desktop-redesign` to `master`.
 
+### After review · 19 December 2026
+- [x] Removed the Glacier, Matcha and Ember palette picker from the page and the Look menu. The palettes stay in the data model for older drafts, Reset and default terminal colours.
+- [x] **Lines**: One line or Two lines (`lines()` / `linesOf()` in src/project.ts) adds or removes a New line before the last left-side symbol, adding a symbol if there is none. Independent of style.
+- [x] **Accent**: nine swatches and a custom colour set the path colour (`accent()`).
+- [x] Choosing what is already chosen no longer adds an undo step.
+- [x] Tests: tests/layout-choice.mjs.
+
 Not done: windows cannot be dragged around (by choice, see Phase 3); drag-and-drop from the dock uses the browser's drag API, which touch screens do not support, so phones add parts by tapping.
 
 ## Acceptance

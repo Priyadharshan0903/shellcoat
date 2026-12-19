@@ -11,7 +11,7 @@ Dress your shell. Shellcoat is a Zsh prompt editor you use like a terminal: type
 - **A terminal you can type into.** `touch notes.md`, `git add .`, `false`, `sleep 5`, `go test ./...`, `git merge feature`, `ssh build-box`: the prompt reacts like real Zsh. Nothing runs on your computer.
 - **Edit where you look.** Click any part of the prompt and its settings open beside it. Drag a part sideways to move it, or press Alt+←/→.
 - **A dock of parts.** Directory, Git branch, dirty marker, staged `+`, unstaged `!`, untracked `?`, conflicts `=`, exit status, duration, user and host, symbols, text, **New line** and **Right side**. Click one or drag it onto the terminal.
-- **Looks and palettes.** **Plain** (`~/dev │ main* [1] →`) or **Words** (`~/dev on main * ✗ 1 ❯`), in Glacier, Matcha or Ember. Neither changes what the prompt does.
+- **One line or two, Plain or Words, any accent.** **One line** keeps the symbol beside the path; **Two lines** puts the path above and a `→` or `❯` below where you type. **Plain** (`~/dev │ main* [1] →`) or **Words** (`~/dev on main * ✗ 1 ❯`). Pick an accent colour for the path. None of them change what the prompt does.
 - **Readable Zsh output.** Each part only adds code when enabled. All Git markers share one `git status` per prompt. Duration uses a `preexec` hook and never shows a stale time.
 - **Undo everything**, a three-step quick start for first visits, and a full tour under **Help**.
 
@@ -23,7 +23,7 @@ Dress your shell. Shellcoat is a Zsh prompt editor you use like a terminal: type
 
 ## Try it
 
-The page is a dark desktop. The **menu bar** holds **File** (Copy Zsh, Export, Import JSON, Reset), **Look** (looks and palettes) and **Help** (Quick start, Full tour, Keyboard shortcuts), plus undo, redo and a decorative clock. First-time visitors get a three-step quick start that moves on as they act: run `false`, click a part of the prompt, copy the code.
+The page is a dark desktop. The **menu bar** holds **File** (Copy Zsh, Export, Import JSON, Reset), **Look** (one or two lines, Plain or Words) and **Help** (Quick start, Full tour, Keyboard shortcuts), plus undo, redo and a decorative clock. First-time visitors get a three-step quick start that moves on as they act: run `false`, click a part of the prompt, copy the code.
 
 **The terminal** is pretend. Type a command and press Return, use ↑ to recall, or click a **Try** chip. `help` lists every command; the restart button in the terminal's title bar starts over. Everything you type is treated as text and never run. Hidden parts in the Prompt window name a command that would reveal them. **Set values directly**, under the terminal, changes the path, branch, Git changes, exit code, duration or SSH by hand. None of this is exported.
 
@@ -33,7 +33,7 @@ The page is a dark desktop. The **menu bar** holds **File** (Copy Zsh, Export, I
 
 **Start from** Everyday Git, Minimal, Remote work, Long builds or Start empty. Examples preview without touching your draft until you apply them. Every change, including applying, importing and resetting, can be undone with ↶ or ⌘Z (Ctrl+Z) and redone with ↷ or ⇧⌘Z. Typing in one field or one drag counts as one step.
 
-The **Look** window switches looks and palettes; Ghostty colors, font size and cursor sit under **Terminal settings**. Drafts save in your browser. Export a JSON backup before moving the HTML file or switching browsers.
+The **Look** window has **Lines** (One line, Two lines), **Style** (Plain, Words) and **Accent** (nine colours or a custom one for the path). Ghostty background, text, font size and cursor sit under **Terminal settings**. Drafts save in your browser. Export a JSON backup before moving the HTML file or switching browsers.
 
 ## Export
 

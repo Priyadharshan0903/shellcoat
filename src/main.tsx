@@ -71,6 +71,10 @@ import {
   looks,
   restyle,
   lookOf,
+  lines,
+  linesOf,
+  accents,
+  accent,
   type Look,
   kinds,
   labels,
@@ -783,7 +787,8 @@ function App() {
     at: 0,
   });
   function set(next: Project, key = "") {
-    if (next === t) return;
+    // Choosing what is already chosen is not an edit.
+    if (next === t || JSON.stringify(next) === JSON.stringify(t)) return;
     const h = history.current,
       now = Date.now();
     const merge =
@@ -1053,8 +1058,9 @@ function App() {
         enter: draft,
         body: (
           <p>
-            <b>Look</b> switches punctuation, such as Plain (│ →) or Words (on
-            … ❯). Palettes recolor. Neither changes order or rules. Ghostty
+            Choose <b>One line</b> or <b>Two lines</b>, a <b>Plain</b> (│ →)
+            or <b>Words</b> (on … ❯) style, and an <b>accent</b> colour for
+            your path. None of them change what the prompt does. Ghostty
             colors and font size sit under <b>Terminal settings</b>.
           </p>
         ),
@@ -1423,7 +1429,7 @@ function App() {
             { text: "Export…", run: () => show(true) },
             { text: "Import JSON…", run: () => fileInput.current?.click() },
             {
-              text: "Reset to " + t.name + " defaults",
+              text: "Reset to defaults",
               run: () =>
                 replace(migrate(presets.find((p) => p.name === t.name)!)),
             },
@@ -1431,14 +1437,14 @@ function App() {
         />
         <Menu label="Look" trigger="Look" items={[
                 ...(Object.keys(looks) as Look[]).map((l) => ({
-                  text: looks[l] + " look",
+                  text: looks[l] + " style",
                   icon: lookOf(t) === l ? <Check /> : undefined,
                   run: () => set(restyle(t, l)),
                 })),
-                ...presets.map((p) => ({
-                  text: p.name + " palette",
-                  icon: p.name === t.name ? <Check /> : undefined,
-                  run: () => set(paint(t, p)),
+                ...([1, 2] as const).map((n) => ({
+                  text: n === 1 ? "One line" : "Two lines",
+                  icon: linesOf(t) === n ? <Check /> : undefined,
+                  run: () => set(lines(t, n)),
                 })),
               ]} />
         <Menu
@@ -1755,7 +1761,7 @@ function App() {
                 actions={
                   <button
                     className="quiet"
-                    title={"Reset to " + t.name + " defaults"}
+                    title="Reset to defaults"
                     onClick={() =>
                       replace(migrate(presets.find((p) => p.name === t.name)!))
                     }
@@ -1765,8 +1771,40 @@ function App() {
                   </button>
                 }
               >
+                <p className="eyebrow sub" id="lines-label">
+                  Lines
+                </p>
+                <div
+                  className="themes looks"
+                  role="group"
+                  aria-labelledby="lines-label"
+                >
+                  {([1, 2] as const).map((n) => (
+                    <button
+                      key={n}
+                      aria-pressed={linesOf(t) === n}
+                      onClick={() => set(lines(t, n))}
+                    >
+                      <span
+                        className="mini stack"
+                        style={{ background: t.background, color: t.path }}
+                      >
+                        ~/dev
+                        <span style={{ color: t.muted }}>
+                          {n === 1 ? "\u00a0main →" : "\u00a0main"}
+                        </span>
+                        {n === 2 && (
+                          <span className="line2" style={{ color: t.muted }}>
+                            {lookOf(t) === "words" ? "❯" : "→"}
+                          </span>
+                        )}
+                      </span>
+                      {n === 1 ? "One line" : "Two lines"}
+                    </button>
+                  ))}
+                </div>
                 <p className="eyebrow sub" id="look-label">
-                  Look
+                  Style
                 </p>
                 <div
                   className="themes looks"
@@ -1792,23 +1830,32 @@ function App() {
                     </button>
                   ))}
                 </div>
-                <p className="eyebrow sub">Palette</p>
-                <div className="themes">
-                  {presets.map((p) => (
+                <p className="eyebrow sub" id="accent-label">
+                  Accent
+                </p>
+                <div
+                  className="accents"
+                  role="radiogroup"
+                  aria-labelledby="accent-label"
+                >
+                  {accents.map((a) => (
                     <button
-                      key={p.name}
-                      aria-pressed={p.name === t.name}
-                      onClick={() => set(paint(t, p))}
-                    >
-                      <span
-                        className="mini"
-                        style={{ background: p.background, color: p.path }}
-                      >
-                        ~/dev <span style={{ color: p.muted }}>→</span>
-                      </span>
-                      {p.name}
-                    </button>
+                      key={a}
+                      role="radio"
+                      aria-checked={t.path.toUpperCase() === a}
+                      aria-label={"Accent " + a}
+                      title={a}
+                      style={{ background: a }}
+                      onClick={() => set(accent(t, a))}
+                    />
                   ))}
+                </div>
+                <div className="fields">
+                  <Color
+                    label="Custom accent"
+                    value={t.path}
+                    set={(c) => set(accent(t, c), "accent")}
+                  />
                 </div>
                 <details className="terminal">
                   <summary>
