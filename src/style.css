@@ -197,7 +197,7 @@ hr {
 /* Page layout: a sidebar for composition and appearance, a workspace for
    the preview and the selected component. */
 main {
-  padding-bottom: 48px;
+  padding-bottom: 40px;
 }
 .row,
 .tabs {
@@ -1011,6 +1011,28 @@ dialog .row:last-child {
     text-align: right;
     font-size: 10px;
   }
+}
+
+/* Credit */
+footer {
+  width: min(1200px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 18px 0 32px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+footer a {
+  padding: 2px 4px;
+  color: var(--text);
+  font-weight: 550;
+}
+footer span a {
+  display: inline;
 }
 
 /* Guided tour (src/tour.tsx) */

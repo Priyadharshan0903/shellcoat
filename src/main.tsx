@@ -26,7 +26,10 @@ import {
   Moon,
   Sun,
   Compass,
+  Github,
 } from "lucide-react";
+const repo = "https://github.com/Priyadharshan0903/shellcoat";
+const author = "https://github.com/Priyadharshan0903";
 import Glacier from "../themes/Glacier.json";
 import Matcha from "../themes/Matcha.json";
 import Ember from "../themes/Ember.json";
@@ -960,6 +963,16 @@ function App() {
             Shellcoat
           </strong>
           <div className="row">
+            <a
+              className="icon"
+              href={repo}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Shellcoat on GitHub"
+              title="Shellcoat on GitHub"
+            >
+              <Github />
+            </a>
             <button onClick={startTour} disabled={touring}>
               <Compass />
               Tour
@@ -1253,6 +1266,18 @@ function App() {
           </div>
         </div>
       </main>
+      <footer>
+        <span>
+          Made by{" "}
+          <a href={author} target="_blank" rel="noopener noreferrer">
+            Priyadharshan
+          </a>
+        </span>
+        <a href={repo} target="_blank" rel="noopener noreferrer">
+          <Github />
+          Priyadharshan0903/shellcoat
+        </a>
+      </footer>
       {open && <Export t={t} close={() => show(false)} />}
       {touring && <Tour steps={steps} close={endTour} />}
     </>
