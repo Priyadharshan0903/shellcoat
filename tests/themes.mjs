@@ -1,11 +1,11 @@
-import { migrate } from "../src/project.ts";
+import { migrate } from "../src/lib/project.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync as run } from "node:child_process";
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { generate } from "../src/generate.ts";
-const theme = (name) => JSON.parse(readFileSync("themes/" + name + ".json"));
+import { generate } from "../src/lib/generate.ts";
+const theme = (name) => JSON.parse(readFileSync("src/themes/" + name + ".json"));
 for (const name of ["Glacier", "Matcha", "Ember"])
   test(name, () => {
     const t = theme(name);

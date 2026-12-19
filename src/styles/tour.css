@@ -1,0 +1,107 @@
+/* Guided tour (src/components/tour/Tour.tsx) */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+.spotlight {
+  position: fixed;
+  border-radius: var(--r-lg);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 0 9999px #0b0b0a9c;
+  pointer-events: none;
+  transition:
+    top 0.22s ease,
+    left 0.22s ease,
+    width 0.22s ease,
+    height 0.22s ease;
+}
+.tour-card {
+  position: fixed;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 16px 40px #0000004d;
+  padding: 12px 16px 14px;
+  transition:
+    top 0.22s ease,
+    left 0.22s ease;
+}
+.tour-card h2 {
+  margin: 2px 0 6px;
+  font-size: 16px;
+}
+.tour-card > .row:first-child {
+  margin: -4px -8px 0 0;
+}
+.tour-body {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.tour-body p {
+  margin: 0 0 8px;
+}
+.tour-body ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  list-style: disc;
+}
+.tour-body li {
+  display: list-item;
+  padding: 0;
+  margin: 0 0 3px;
+  border: 0;
+  background: none;
+}
+.tour-body b {
+  color: var(--text);
+  font-weight: 600;
+}
+.tour-body code {
+  font: 12px Menlo, monospace;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 0 4px;
+}
+.tour-card > .row:last-child {
+  margin-top: 6px;
+}
+.tour-card .primary {
+  padding: 7px 14px;
+}
+.dots {
+  display: flex;
+  gap: 5px;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.dots i.on {
+  background: var(--accent);
+}
+.tag.new {
+  margin-left: 2px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.new-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+  margin: -10px 0 0 -6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spotlight,
+  .tour-card {
+    transition: none;
+  }
+}

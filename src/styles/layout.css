@@ -1,0 +1,129 @@
+/* Page layout: a sidebar for composition and appearance, a workspace for
+   the preview and the selected component. */
+main {
+  padding-bottom: 40px;
+}
+.row,
+.tabs {
+  flex-wrap: wrap;
+}
+main > .row {
+  margin: 0;
+}
+.title {
+  justify-content: start;
+  padding: 20px 0;
+  gap: 16px;
+}
+.title .row {
+  gap: 10px;
+}
+/* Undo and redo sit at the far end of the Start from row. */
+.title .history {
+  order: 2;
+  margin-left: auto;
+  gap: 2px;
+}
+.grid {
+  display: grid;
+  gap: 32px;
+  align-items: start;
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+.sidebar,
+.workspace {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Sections are separated by space and hairlines, not boxed cards. */
+aside {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 14px 16px;
+}
+.sidebar {
+  gap: 0;
+  padding-right: 28px;
+  border-right: 1px solid var(--line);
+  align-self: stretch;
+  align-content: start;
+}
+.sidebar > section + section {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 20px;
+}
+.workspace {
+  gap: 0;
+}
+.inspector {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.heading {
+  min-height: 32px;
+  margin-bottom: 8px;
+}
+.heading h2 {
+  margin: 0;
+}
+.icon {
+  padding: 6px;
+}
+.icon:hover svg {
+  color: var(--text);
+}
+.action {
+  font-size: 13px;
+  padding: 5px 8px;
+  color: var(--muted);
+}
+.action:hover,
+.action[aria-expanded="true"] {
+  color: var(--text);
+}
+.picker .action[aria-expanded="true"] {
+  outline: none;
+  background: var(--hover);
+}
+.options [role="menuitem"] {
+  justify-content: start;
+}
+[role="alert"] {
+  background: var(--warn);
+  border: 1px solid transparent;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  margin: 16px 0 0;
+}
+
+/* Segmented controls */
+.tabs,
+.size {
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  padding: 2px;
+  border-radius: var(--r-md);
+  gap: 2px;
+  font-size: 12.5px;
+}
+.tabs button {
+  padding: 5px 9px;
+  color: var(--muted);
+  border-radius: var(--r-sm);
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 2px #0000000f;
+}
+.inspector .tabs button {
+  font: 15px Menlo, monospace;
+  padding: 4px 9px;
+}

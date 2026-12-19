@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { designs, firstAnswers, levels, moods, sampleContext, works } from "../src/choose.ts";
-import { llms } from "../src/guide.ts";
-import { readLink } from "../src/link.ts";
-import { create, layout, linesOf, lookOf, migrate, valid } from "../src/project.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+import { designs, firstAnswers, levels, moods, sampleContext, works } from "../src/lib/choose.ts";
+import { llms } from "../src/lib/guide.ts";
+import { readLink } from "../src/lib/link.ts";
+import { create, layout, linesOf, lookOf, migrate, valid } from "../src/lib/project.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 const t = create(migrate(Glacier), "everyday");
 const names = Object.keys(works);

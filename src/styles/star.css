@@ -1,0 +1,77 @@
+/* Star the project */
+.menubar .star {
+  gap: 5px;
+  font: 500 12.5px system-ui, sans-serif;
+  padding: 3px 4px 3px 9px;
+  margin: 0 4px;
+  border: 1px solid #ffffff1f;
+  border-radius: 999px;
+  color: var(--text);
+}
+.menubar .star svg {
+  width: 13px;
+  height: 13px;
+  color: #ffd66b;
+}
+.menubar .star .count {
+  font-variant-numeric: tabular-nums;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #ffffff14;
+}
+.menubar .star:hover {
+  border-color: #ffd66b88;
+  background: #ffd66b14;
+}
+.nudge {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 55;
+  width: min(330px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #34343c;
+  background: #19191ef2;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 30px 70px -20px #000;
+  animation: pop-in 0.18s ease-out;
+}
+.nudge p {
+  margin: 0 22px 12px 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.nudge b {
+  color: var(--text);
+}
+.nudge .close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px;
+}
+.nudge .row {
+  justify-content: end;
+  gap: 6px;
+}
+.nudge .primary {
+  padding: 7px 12px;
+  gap: 6px;
+}
+.nudge .primary svg {
+  color: #b8860b;
+}
+@media (max-width: 700px) {
+  .menubar .star {
+    padding: 3px 8px;
+  }
+  .menubar .star .count {
+    display: none;
+  }
+  .nudge {
+    right: 12px;
+    bottom: 12px;
+  }
+}

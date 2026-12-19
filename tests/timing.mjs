@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { create, migrate, parse, part, segments, took } from "../src/project.ts";
-import { generate } from "../src/generate.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+import { create, migrate, parse, part, segments, took } from "../src/lib/project.ts";
+import { generate } from "../src/lib/generate.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 // Project with only Duration (at the given threshold), exit status and symbol.
 function timed(threshold) {

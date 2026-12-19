@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { start, run, simulate, opening, REPO, LIMIT } from "../src/shell.ts";
+import { start, run, simulate, opening, REPO, LIMIT } from "../src/lib/shell.ts";
 
 // Run several commands, returning the final shell and the last output.
 function play(...commands) {

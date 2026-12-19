@@ -1,0 +1,73 @@
+/* Tablet: one column, preview first, then the inspector. */
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace {
+    grid-row: 1;
+  }
+  .sidebar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 32px;
+    padding: 24px 0 0;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+  }
+  .sidebar > section + section {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+  }
+  .stage {
+    padding: 28px 4%;
+  }
+  .screen {
+    min-height: 260px;
+  }
+}
+
+/* Phone */
+@media (max-width: 640px) {
+  :root {
+    --control: 150px;
+  }
+  nav {
+    height: auto;
+    padding: 10px 0;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  nav .row {
+    width: 100%;
+    font-size: 12.5px;
+    gap: 2px;
+  }
+  nav .primary {
+    padding: 8px 10px;
+  }
+  strong {
+    font-size: 18px;
+  }
+  .title {
+    padding: 20px 0 16px;
+  }
+  .sidebar,
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidebar > section + section {
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+  }
+  .stage {
+    padding: 16px 3%;
+  }
+  .screen {
+    min-height: 220px;
+  }
+  .bar {
+    text-align: right;
+    font-size: 10px;
+  }
+}

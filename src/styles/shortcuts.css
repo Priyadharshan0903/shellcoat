@@ -1,0 +1,37 @@
+/* Keyboard shortcuts */
+.keys {
+  width: min(480px, calc(100% - 32px));
+}
+.keys section:first-child h3 {
+  margin-top: 0;
+}
+.keys .modal-body h3 {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.keys dl {
+  margin: 0;
+}
+.keys dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+}
+.keys dd {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+}
+.keys kbd {
+  min-width: 27px;
+  padding: 4px 8px;
+  border: 1px solid #ffffff24;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: #24242b;
+  font: 600 12px system-ui, sans-serif;
+  text-align: center;
+}

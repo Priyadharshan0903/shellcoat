@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readAnswer, readLink, settings, site } from "../src/link.ts";
-import { compare } from "../src/changes.ts";
-import { create, kinds, linesOf, lookOf, migrate, part, valid } from "../src/project.ts";
-import { brief } from "../src/brief.ts";
-import { generate } from "../src/generate.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+import { readAnswer, readLink, settings, site } from "../src/lib/link.ts";
+import { compare } from "../src/lib/changes.ts";
+import { create, kinds, linesOf, lookOf, migrate, part, valid } from "../src/lib/project.ts";
+import { brief } from "../src/lib/brief.ts";
+import { generate } from "../src/lib/generate.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 const draft = () => create(migrate(Glacier), "everyday");
 const read = (hash, t = draft()) => readLink(hash, t).project;

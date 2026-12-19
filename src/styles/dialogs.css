@@ -1,0 +1,88 @@
+/* Export dialog */
+/* The page behind a modal stays still, and keeps the scrollbar's space. */
+html {
+  scrollbar-gutter: stable;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog p {
+  line-height: 1.5;
+}
+pre {
+  overflow: auto;
+  background: #191918;
+  color: #f5f3ef;
+  padding: 14px;
+  border-radius: var(--r-md);
+  max-height: 45vh;
+  line-height: 1.55;
+}
+.guide {
+  margin: 20px 0;
+  line-height: 1.55;
+}
+.guide h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.guide ol {
+  counter-reset: step;
+  margin: 12px 0;
+}
+.guide li {
+  display: block;
+  position: relative;
+  padding: 3px 0 3px 34px;
+  margin: 8px 0;
+  border: 0;
+  background: none;
+}
+.guide li::before {
+  counter-increment: step;
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: var(--selected);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+}
+.guide code {
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  padding: 1px 5px;
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+}
+.guide p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 8px 0;
+}
+dialog summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 5px 0;
+}
+.guide summary {
+  color: var(--muted);
+  font-size: 13px;
+}
+.source {
+  border-block: 1px solid var(--line);
+  margin-bottom: 16px;
+  padding: 10px 0;
+}
+.source pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 30vh;
+  font-size: 13px;
+}

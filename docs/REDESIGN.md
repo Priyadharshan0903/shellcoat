@@ -28,10 +28,10 @@ The current site reads like a settings panel: a list on the left, a preview in a
 
 ## Architecture
 
-- `src/shell.ts` (new): the pretend shell. `run(state, input)` returns the next state and output lines. Pure functions, unit-tested in Node. The current prompt context comes from shell state, so the preview, the Prompt order hints and Simulated values all read one source.
-- `src/main.tsx`: the terminal renders a history of entries (prompt snapshot, command, output) and a live input line on the current prompt, with the right side pinned to the edge.
-- Later phases split UI into `src/desktop/*` (menu bar, windows, dock) once the shape settles.
-- `src/project.ts` and `src/generate.ts` stay the source of truth for prompts. Hidden-part hints point at commands to try.
+- `src/lib/shell.ts` (new): the pretend shell. `run(state, input)` returns the next state and output lines. Pure functions, unit-tested in Node. The current prompt context comes from shell state, so the preview, the Prompt order hints and Simulated values all read one source.
+- `src/components/terminal/TerminalPreview.tsx`: the terminal renders a history of entries (prompt snapshot, command, output) and a live input line on the current prompt, with the right side pinned to the edge.
+- The UI is split by area in `src/components/`: layout, terminal, editor, dialogs, preview, tour and shared controls in `ui`.
+- `src/lib/project.ts` and `src/lib/generate.ts` stay the source of truth for prompts. Hidden-part hints point at commands to try.
 
 ## Phases and checklist
 
@@ -42,7 +42,7 @@ The current site reads like a settings panel: a list on the left, a preview in a
 - [x] Merge `feature/look-picker` into this branch.
 
 ### Phase 1 · The terminal you can type into
-- [x] `src/shell.ts` with `help`, `cd`, `ls`, `pwd`, `cat`, `touch`, `vim`/`nano`/`code`, `echo`, `git status/add/commit/switch/merge/pull`, `true`, `false`, `sleep N`, `go test`/`npm test`, `ssh`, `exit`, `clear`. Unknown commands answer `command not found` with a hint.
+- [x] `src/lib/shell.ts` with `help`, `cd`, `ls`, `pwd`, `cat`, `touch`, `vim`/`nano`/`code`, `echo`, `git status/add/commit/switch/merge/pull`, `true`, `false`, `sleep N`, `go test`/`npm test`, `ssh`, `exit`, `clear`. Unknown commands answer `command not found` with a hint.
 - [x] Each command sets exit status and a simulated duration; an empty Return times nothing.
 - [x] Git state is remembered per repository and survives `cd` out and back.
 - [x] `ssh build-box` opens a remote session in the same folder; `exit` returns.
@@ -80,7 +80,7 @@ The current site reads like a settings panel: a list on the left, a preview in a
 
 ### After review · 19 December 2026
 - [x] Removed the Glacier, Matcha and Ember palette picker from the page and the Look menu. The palettes stay in the data model for older drafts, Reset and default terminal colours.
-- [x] **Lines**: One line or Two lines (`lines()` / `linesOf()` in src/project.ts) adds or removes a New line before the last left-side symbol, adding a symbol if there is none. Independent of style.
+- [x] **Lines**: One line or Two lines (`lines()` / `linesOf()` in src/lib/project.ts) adds or removes a New line before the last left-side symbol, adding a symbol if there is none. Independent of style.
 - [x] **Accent**: nine swatches and a custom colour set the path colour (`accent()`).
 - [x] Choosing what is already chosen no longer adds an undo step.
 - [x] Tests: tests/layout-choice.mjs.
@@ -90,7 +90,7 @@ The current site reads like a settings panel: a list on the left, a preview in a
 - [x] Look menu, clock and In plain words window removed. The summary is in Export.
 
 ### Open-source launch · 19 December 2026
-- [x] Star button with live count in the menu bar; one-time star prompt after the first copy (`src/community.tsx`).
+- [x] Star button with live count in the menu bar; one-time star prompt after the first copy (`src/components/community/`).
 - [x] Optional GoatCounter visit counts on the hosted site, off by default, Do Not Track respected, disclosed in the footer and README.
 - [x] Page description and link previews (Open Graph); `<noscript>` note.
 - [x] Tests run on every pull request (`.github/workflows/test.yml`).

@@ -1,0 +1,146 @@
+/* Designs opened from a link */
+.link-problem {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Previewing a design: compare in the terminal, changes beside it. */
+.hero .tip b {
+  color: var(--text);
+  font-weight: 600;
+}
+.compare {
+  display: flex;
+  padding: 2px;
+  margin-right: 4px;
+  border: 1px solid #ffffff1f;
+  border-radius: 999px;
+}
+.compare button {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font: 500 12px system-ui, sans-serif;
+  color: inherit;
+  opacity: 0.75;
+}
+.compare button[aria-pressed="true"] {
+  background: #ffffff24;
+  opacity: 1;
+}
+.w-changes {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.w-changes ul {
+  margin: 0;
+  padding: 0 0 0 16px;
+}
+.w-changes li {
+  display: list-item;
+  list-style: disc;
+  padding: 0;
+  margin: 0 0 5px;
+  border: 0;
+  background: none;
+}
+.w-changes li::marker {
+  color: var(--muted);
+}
+.w-changes .eyebrow {
+  margin: 12px 0 4px;
+}
+.w-changes .win-body > .eyebrow:first-child {
+  margin-top: 0;
+}
+.w-changes dl {
+  margin: 0;
+}
+.w-changes dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+}
+.w-changes dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+.w-changes dd svg {
+  width: 12px;
+  height: 12px;
+}
+.w-changes dd i {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #ffffff33;
+}
+.w-changes dd i.off {
+  border-radius: 50%;
+  opacity: 0.5;
+}
+.strips {
+  display: grid;
+  gap: 5px;
+  margin-top: 6px;
+}
+.strips div {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  align-items: center;
+}
+.strips small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.strips div span {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  overflow: hidden;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px #ffffff1f;
+}
+.strips i {
+  height: 14px;
+}
+.w-changes .hint {
+  margin: 10px 0 0;
+}
+@media (max-width: 700px) {
+  /* The switch needs the room the title takes. */
+  .bar:has(.compare) .bar-title {
+    visibility: hidden;
+  }
+  .desktop:has(.w-changes) > .side:first-child {
+    order: 1;
+  }
+}
+.w-parts .pick .tag {
+  margin-left: 2px;
+  font: 600 10px/1 system-ui, sans-serif;
+  color: var(--glow);
+  border-color: color-mix(in srgb, var(--glow) 45%, transparent);
+}
+
+.wording {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--muted);
+}
+.wording b {
+  color: var(--text);
+}
+.wording q {
+  overflow-wrap: anywhere;
+  max-height: 6em;
+  overflow: auto;
+  font: 12px/1.5 Menlo, monospace;
+  color: var(--text);
+}

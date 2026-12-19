@@ -92,24 +92,39 @@ npm test        # runs the generated Zsh in disposable shells
 npm run build   # the site and the offline dist/Shellcoat.html
 ```
 
-| Path | Purpose |
+```text
+src/
+├── main.tsx        Starts React
+├── App.tsx         Puts the page together
+├── components/
+│   ├── layout/     Menu bar, headline, footer and page notices
+│   ├── terminal/   The pretend terminal and prompt samples
+│   ├── editor/     Prompt and Look windows, part settings and the dock
+│   ├── dialogs/    Export, Edit with AI, Help me choose and shortcuts
+│   ├── preview/    What a previewed design changes
+│   ├── tour/       Quick start and full tour
+│   ├── community/  Star button and star request
+│   └── ui/         Shared controls: modal, menu, window, color picker
+├── hooks/          Page state: draft history, saving, previews, dragging
+├── context/        The design that terminal samples are drawn with
+├── lib/            Logic with no React, covered by the tests
+├── styles/         Stylesheets, loaded in order by index.css
+├── themes/         Glacier, Matcha and Ember presets
+└── assets/         The Shellcoat icon
+scripts/            Builds the offline file, llms.txt and schema.json
+tests/              Compares generated Zsh with the preview in disposable shells
+docs/               User guide, product notes, plans and README images
+```
+
+The files in `src/lib/` most changes touch:
+
+| File | Purpose |
 | --- | --- |
-| `src/main.tsx` | React editor, scenarios and export dialog |
-| `src/project.ts` | Project schema, validation, migration and simulated segments |
-| `src/generate.ts` | Zsh, Ghostty and JSON output |
-| `src/link.ts`, `src/ai.ts` | Design links and replies from an AI, with every value checked |
-| `src/choose.ts`, `src/chooser.tsx` | Help me choose |
-| `src/preview.tsx`, `src/changes.ts` | Preview of a design and the list of what it changes |
-| `src/guide.ts`, `src/invite.ts` | `llms.txt` and the message that starts an AI chat |
-| `src/ansi.ts` | ANSI slot names, default palettes and swatch text contrast |
-| `src/runtimes.ts` | Project markers, default labels and sample checkouts |
-| `src/shell.ts` | The pretend shell behind the terminal |
-| `src/desktop.tsx` | Windows, settings popover, dock and the plain-words summary |
-| `src/tour.tsx` | Full tour and the passive quick start |
-| `src/community.tsx` | Star button, one-time star prompt, optional GoatCounter visit counts |
-| `themes/` | Glacier, Matcha and Ember presets |
-| `tests/` | Expanded Zsh compared with the preview, in disposable shells and Git repositories |
-| `docs/` | User guide, product knowledge base, implementation plan and README images |
+| `project.ts` | Project schema, validation, migration and layout |
+| `generate.ts` | Zsh, Ghostty and JSON output |
+| `shell.ts`, `runtimes.ts` | The pretend shell and its sample projects |
+| `link.ts`, `ai.ts` | Design links and replies from an AI, with every value checked |
+| `guide.ts`, `invite.ts`, `brief.ts` | `llms.txt` and the messages sent to an AI |
 
 Tests run the generated code in `zsh -f` and in temporary Git repositories with your Git configuration disabled. They never touch your shell setup.
 

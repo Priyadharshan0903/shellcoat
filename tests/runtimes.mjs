@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { generate } from "../src/generate.ts";
+import { generate } from "../src/lib/generate.ts";
 import {
   create,
   layout,
@@ -20,10 +20,10 @@ import {
   parse,
   part,
   restyle,
-} from "../src/project.ts";
-import { demos, runtimeKinds } from "../src/runtimes.ts";
-import { start, run, simulate, suggestions } from "../src/shell.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+} from "../src/lib/project.ts";
+import { demos, runtimeKinds } from "../src/lib/runtimes.ts";
+import { start, run, simulate, suggestions } from "../src/lib/shell.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 const sample = () => create(migrate(Glacier), "projects");
 function prompt(...kinds) {
