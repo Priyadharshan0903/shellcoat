@@ -85,6 +85,10 @@ The current site reads like a settings panel: a list on the left, a preview in a
 - [x] Choosing what is already chosen no longer adds an undo step.
 - [x] Tests: tests/layout-choice.mjs.
 
+### Cleanup · 19 December 2026
+- [x] Dock under the terminal with eight common parts and More. This replaces the floating dock, the Add menu and the phone icon row.
+- [x] Look menu, clock and In plain words window removed. The summary is in Export.
+
 ### Open-source launch · 19 December 2026
 - [x] Star button with live count in the menu bar; one-time star prompt after the first copy (`src/community.tsx`).
 - [x] Optional GoatCounter visit counts on the hosted site, off by default, Do Not Track respected, disclosed in the footer and README.

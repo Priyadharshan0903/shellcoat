@@ -4,7 +4,7 @@
 
 ## Resume from the Desktop project
 
-Run these commands from the directory containing package.json. Use Node 22.18+ with npm, Git and Zsh. If dependencies are absent and the lockfile is present, use npm ci.
+Run these commands from the directory containing package.json. Use Node 22.18+ with npm, Git, Zsh and Python 3.11+ for the manifest tests. If dependencies are absent and the lockfile is present, use npm ci.
 
 ```sh
 npm test
@@ -92,7 +92,15 @@ Add editable path, branch, staged, unstaged, untracked, conflicts, exit code, du
 
 ## Milestone 3 — contextual examples
 
-Add SSH, then language detection, then optional Kubernetes and cloud context. Demonstrate each using paired scenarios. Identify prerequisites and gracefully handle missing commands. Avoid network calls on prompt redraw. Collect shared facts once per prompt and skip disabled checks. Measure render cost in and out of large repositories. Keep expensive checks optional.
+SSH and Node.js, Go and Python project detection are implemented. The Project versions example pairs three simulated checkouts with Home. Each has its own Git state, file contents, version and test command. The Zsh generator shares one bounded directory walk between enabled language parts. Disabled languages emit no checks.
+
+Verification includes expanded Zsh and preview parity, mixed projects, subdirectories, Git boundaries, untrusted file contents, disabled parts and JSON round trips in `tests/runtimes.mjs`. Offline Chrome checks covered switching projects, running simulated pytest, returning Home and undoing the example. A local 200-redraw check with just the three runtime parts measured roughly 0.2–0.4 ms per redraw on temporary directories. Large real repositories and network mounts remain unmeasured.
+
+Package, Ahead, Behind and Jobs are implemented as optional v2 parts. Project versions includes the release from a JSON or TOML manifest. Git & jobs demonstrates local upstream counts and background jobs. The simulator and direct controls share one session. Each enabled check runs at most once per redraw, even across both prompt sides. The package parser runs only on cache misses.
+
+Tests cover a diverged temporary Git repository, missing upstream, detached HEAD, real background jobs, wait, malformed and oversized manifests, same-size updates and simulated session isolation. Offline Dia checks confirmed Node 22.14.0 alongside release v2.4.1, a background job and a simulated upstream commit. The expanded dock was rechecked in headless Chromium at 1440 px, and the default layout at 390, 1180 and 1440 px.
+
+Next, review optional Kubernetes and cloud context separately. Keep detection local and avoid network calls on prompt redraw.
 
 ## Milestone 4 — distribution
 
@@ -102,13 +110,33 @@ Test on clean Zsh and Oh My Zsh in isolated environments. Verify readable layout
 
 - Preview mode protects the current draft from menu and history actions. Look resets the path accent independently.
 - The simulated shell remembers the latest custom Git folder and restores local state on SSH exit. Manual controls and typed Git commands share the same session.
-- Selecting the current line layout preserves component IDs and history. New lines go on the left. The prompt list distinguishes right-side components and the dock groups related parts.
+- Selecting the current line layout preserves component IDs and history. New lines go on the left. The prompt list distinguishes right-side components and the dock shows common parts first.
 - Focus mode keeps the terminal mounted. Offline Chrome checks covered switching modes, preview safeguards, Long builds, new line placement and undo. Mobile and cross-browser checks remain open.
+
+### AI opens a design by link · implemented
+
+A user asks their own AI for a prompt and opens the link it returns. Copy for AI asks for a link first, with JSON as the fallback, and `keep=true` lets a link change parts without resetting the user’s settings. Links, the change summary, `llms.txt`, `schema.json` and the fix for saving an untouched default are in place. The Pages workflow publishes both files beside the page at https://priyadharshan0903.github.io/shellcoat/. Tests: `tests/link.mjs`, `tests/guide.mjs`. The Prompt window now uses one line per part, with a button that runs the command that shows a hidden part (`tests/hints.mjs` follows every hint).
+
+Still to verify by hand: links and pasted replies from real Claude and ChatGPT sessions once the site is published, and the cursor and palette in real Ghostty. README screenshots show an older layout. Three or four clickable sample requests under "What should change?" were suggested and not agreed. Consider a local MCP server only if links are not enough. `editor-polish.bundle` is untracked and should stay out of commits.
+
+### Edit with AI and cursor settings · implemented
+
+Copy for AI works with any chat through copy and paste. `tests/ai.mjs` covers reply parsing, defaults, rejected values and hostile text in real Zsh. `tests/cursor.mjs` covers older drafts, exports and invalid values. Still to verify: replies from real models, and the cursor in a real Ghostty window.
+
+### Page cleanup · implemented
+
+The default page went from 91 to 65 controls without removing a prompt feature. The dock moved under the terminal and shows eight common parts, with More for the rest. Less common examples moved under More. Try shows five commands plus help. The plain-words summary moved to Export, and Focus mode to the terminal title bar. The Look menu, Add menu and clock were removed because they repeated other controls or did nothing. README screenshots still show the earlier layout.
+
+### ANSI command output and Ghostty palette · implemented
+
+The Look window edits slots 0–15 with the existing color mixer. The terminal stores simulated output as styled spans so edits also recolor scrollback. Run `colors`, `ls`, `git status`, `git diff` or the sample test commands. The Ghostty export includes all 16 entries. The Zsh export is unchanged.
+
+`tests/ansi.mjs` covers migration, invalid imports, JSON round trips, slot order, recoloring and prompt independence. In the offline build in Dia, changing slot 1, resetting, undoing and reloading preserved the edited value in the Ghostty export. Still to verify on a machine with Ghostty installed is a native configuration check and a comparison with actual indexed output.
 
 ## Next session
 
 The living-terminal redesign (docs/REDESIGN.md) is complete on `feature/desktop-redesign`. 
-Finish the offline browser checks above. Milestone 2 is complete. The Look picker has Plain and Words (branch feature/look-picker): `restyle()` changes prefix, suffix and symbol text only, `lookOf()` detects the active look, and tests/looks.mjs checks Words in real Zsh. Words shows change markers as `main !?`; grouped brackets like `[!?]` need generator support. Still to do from the visual roadmap: optional Blocks with a labeled Nerd Font requirement, project versions (Node, Go, Python, package) read from files rather than commands, and realistic preview output with a 16-color ANSI palette in the Ghostty export. The founder moved away from filled powerline segments, so Blocks must stay optional.
+Finish the offline browser checks above. Milestone 2 is complete. The Look picker has Plain and Words (branch feature/look-picker): `restyle()` changes prefix, suffix and symbol text only, `lookOf()` detects the active look, and tests/looks.mjs checks Words in real Zsh. Words shows change markers as `main !?`; grouped brackets like `[!?]` need generator support. Optional Blocks with a labeled Nerd Font requirement remain on the visual roadmap. The founder moved away from filled powerline segments, so Blocks must stay optional.
 
 ### GitHub Pages deployment preparation
 

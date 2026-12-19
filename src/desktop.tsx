@@ -7,9 +7,14 @@ import {
 } from "react";
 import {
   AlignRight,
+  ArrowDown,
+  ArrowUp,
+  Layers,
+  Package,
   Asterisk,
   ChevronRight,
   CircleX,
+  Ellipsis,
   CornerDownLeft,
   FilePlus,
   Folder,
@@ -23,12 +28,13 @@ import {
   Type,
   X,
 } from "lucide-react";
+import { demoAt, demos, isRuntime, runtimes, type Runtime } from "./runtimes.ts";
 import { labels, place, type Kind, type Project } from "./project.ts";
 
 /** The drag type used when a dock item is dropped on the terminal. */
 export const PART = "application/x-shellcoat-part";
 
-export const icons: Record<Kind, typeof Folder> = {
+const icons: Record<Exclude<Kind, Runtime>, typeof Folder> = {
   host: Server,
   directory: Folder,
   branch: GitBranch,
@@ -37,6 +43,10 @@ export const icons: Record<Kind, typeof Folder> = {
   unstaged: Pencil,
   untracked: FilePlus,
   conflicts: GitMerge,
+  ahead: ArrowUp,
+  behind: ArrowDown,
+  package: Package,
+  jobs: Layers,
   exit: CircleX,
   duration: Timer,
   symbol: ChevronRight,
@@ -45,7 +55,7 @@ export const icons: Record<Kind, typeof Folder> = {
   right: AlignRight,
 };
 
-/** A desktop window with a fixed home. The middle light collapses it. */
+/** A desktop window with a fixed home. The button in its bar collapses it. */
 export function Window({
   title,
   icon,
@@ -65,11 +75,6 @@ export function Window({
   return (
     <section className={"window " + className} data-tour={tour}>
       <header className="win-bar">
-        <span className="lights" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
         <h2>
           {icon}
           {title}
@@ -180,6 +185,55 @@ export function Popover({
   );
 }
 
+/** Use the same command path as typed input, including the recall history. */
+export function ProjectSwitcher({
+  projects,
+  path,
+  submit,
+}: {
+  projects: Runtime[];
+  path: string;
+  submit: (command: string) => void;
+}) {
+  if (!projects.length) return null;
+  const current = demoAt(path);
+  return (
+    <div className="project-switcher" role="group" aria-label="Simulated projects">
+      <span className="eyebrow">Try a project</span>
+      {projects.map((k) => {
+        const command = "cd " + demos[k].path;
+        return (
+          <button
+            key={k}
+            title={command}
+            aria-pressed={current === k}
+            onClick={() => submit(command)}
+          >
+            <i aria-hidden="true" style={{ background: runtimes[k].color }} />
+            {runtimes[k].name}
+          </button>
+        );
+      })}
+      <button title="cd ~" aria-pressed={path === "~"} onClick={() => submit("cd ~")}>
+        Home
+      </button>
+    </div>
+  );
+}
+
+function DockIcon({ kind }: { kind: Kind }) {
+  if (isRuntime(kind)) {
+    return <b className="runtime-badge" aria-hidden="true">{runtimes[kind].badge}</b>;
+  }
+  const Icon = icons[kind];
+  return <Icon />;
+}
+
+/** Parts shown first. The rest appear after More. */
+const common: Kind[] = [
+  "directory", "branch", "dirty", "exit", "duration", "symbol", "newline", "right",
+];
+
 /** Prompt parts to add. Click or press Enter, or drag onto the terminal. */
 export function Dock({
   kinds,
@@ -188,14 +242,13 @@ export function Dock({
   kinds: Kind[];
   add: (k: Kind) => void;
 }) {
+  const [all, showAll] = useState(false);
   return (
     <nav className="dock" aria-label="Add a part to your prompt" data-tour="dock">
-      {kinds.map((k) => {
-        const Icon = icons[k];
+      {kinds.filter((k) => all || common.includes(k)).map((k) => {
         return (
           <button
             key={k}
-            data-group-start={["branch", "exit", "symbol"].includes(k) || undefined}
             draggable
             title={"Add " + labels[k] + " (or drag onto the terminal)"}
             aria-label={"Add " + labels[k]}
@@ -205,31 +258,20 @@ export function Dock({
               e.dataTransfer.effectAllowed = "copy";
             }}
           >
-            <Icon />
+            <DockIcon kind={k} />
             <span>{labels[k]}</span>
           </button>
         );
       })}
+      <button
+        aria-expanded={all}
+        aria-label={all ? "Show fewer parts" : "Show more parts"}
+        onClick={() => showAll(!all)}
+      >
+        {all ? <Minus /> : <Ellipsis />}
+        <span>{all ? "Less" : "More"}</span>
+      </button>
     </nav>
-  );
-}
-
-/** Menu bar clock. Decoration only; it shows the visitor's own time. */
-export function Clock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <span className="clock" title="Decoration: your local time" aria-hidden="true">
-      {now.toLocaleDateString(undefined, {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-      })}{" "}
-      {now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-    </span>
   );
 }
 
@@ -263,6 +305,21 @@ export function describe(p: Project) {
         break;
       case "conflicts":
         words.push(`“${c.text}” during a merge conflict`);
+        break;
+      case "ahead":
+      case "behind":
+        words.push(c.kind === "ahead" ? "local commits to push" : "upstream commits to pull");
+        break;
+      case "package":
+        words.push("the package release version");
+        break;
+      case "jobs":
+        words.push("the number of background jobs");
+        break;
+      case "node":
+      case "go":
+      case "python":
+        words.push("the " + labels[c.kind] + " version in matching projects");
         break;
       case "exit":
         words.push("the exit code after a failed command");

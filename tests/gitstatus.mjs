@@ -129,3 +129,30 @@ test("with -uno an untracked file does not count", () => {
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test("Ahead and Behind share one local comparison and hide unavailable counts", (t) => {
+  const cwd = mkdtempSync(tmpdir() + "/shellcoat-");
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const p = project(["ahead", "behind"]);
+  const code = generate(p).Zsh;
+  assert.equal(code.match(/git rev-list/g).length, 1);
+  assert.doesNotMatch(code, /git (fetch|status|symbolic-ref)/);
+  assert.equal(zsh(p, cwd), "");
+  git(cwd, "init", "-q", "-b", "main");
+  const commit = (message) => git(cwd, "commit", "--allow-empty", "-qm", message);
+  commit("base");
+  assert.equal(zsh(p, cwd), "");
+  git(cwd, "branch", "upstream");
+  git(cwd, "branch", "--set-upstream-to=upstream", "main");
+  assert.equal(zsh(p, cwd), "");
+  commit("local");
+  commit("another");
+  assert.equal(zsh(p, cwd), " ↑2");
+  git(cwd, "switch", "upstream");
+  commit("remote");
+  git(cwd, "switch", "main");
+  assert.equal(zsh(p, cwd), preview(p, { ahead: 2, behind: 1 }));
+  assert.equal(zsh(project(["behind"]), cwd), " ↓1");
+  git(cwd, "switch", "--detach");
+  assert.equal(zsh(p, cwd), "");
+});

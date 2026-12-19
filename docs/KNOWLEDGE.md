@@ -20,7 +20,8 @@ Imagine a Go developer who runs tests all day. They choose an example with the d
 | Minimal | Full path, failure status, symbol | A directory outside Git and a missing file |
 | Everyday Git | Branch, independent dirty flag, exit status | Clean checkout, edit, commit, failed test |
 | Remote work | Show user and host only over SSH | Same folder locally and remotely |
-| Go or full-stack | Show the relevant runtime inside a project | Enter and leave a Go or Node repository |
+| Project versions | Show declared Node.js, Go and Python versions and package releases | Switch between web, shellcoat, analysis and Home |
+| Git & jobs | Count upstream differences and background jobs | Commit, fetch, pull, push, start jobs and wait |
 | Operations | Namespace, cluster or cloud profile with a production warning | Compare staging with production using synthetic values |
 | Long builds | Duration threshold, line break, right prompt | Short command and slow build |
 
@@ -40,17 +41,35 @@ Only publish examples whose behavior is implemented. A user can combine pieces f
 | Destination | Examples |
 | --- | --- |
 | Zsh | Prompt order, path depth, bold text, branch, status, timing and visibility |
-| Ghostty | Terminal background, foreground, cursor and font size |
+| Ghostty | Terminal background, foreground, cursor, font size and ANSI slots 0–15 |
 | Shellcoat JSON | Editable project, version, ordered components, appearance and rules |
 | Browser only | Demo commands, fake repository state, surrounding artwork and device frame |
 
 Keep prompt-only export useful to people who already like their terminal appearance. Review each terminal integration separately before promising compatibility.
 
+## Command output colors
+
+The 16 ANSI colors are in **Look → Terminal settings**. Normal and Bright rows share the same index order as the Ghostty export. The `colors` demo shows all slots, and `ls`, Git output and test results use a subset. Earlier output updates when a slot changes. The examples use fictional file contents and a simplified staging model. Real programs may select different colors or supply their own RGB values.
+
+The v2 `ansi` array holds exactly 16 six-digit hex colors. Legacy and older v2 drafts receive defaults from `src/ansi.ts`. Invalid values trigger the existing recovery flow. Resetting the ANSI colors leaves prompt components and other terminal settings alone. Prompt colors still come from Zsh. Changes to the output palette never add shell commands.
+
+## Editing with an AI
+
+`src/brief.ts` writes the copied message and `src/ai.ts` reads a JSON reply. The message asks for a link first, opened by the assistant if it can, and JSON as a fallback. It links to the page in use, except for a local file, whose path is never shared. The model edits the v2 design and never writes Zsh, so previews and exports still agree. Replies are untrusted: JSON is parsed, missing fields keep current or default values, invalid values are listed together and unknown fields are ignored with a note. A design is previewed like an example and changes the draft only on Apply. `src/changes.ts` lists what a design changes in the preview banner.
+
+`src/link.ts` reads readable links such as `#parts=directory,branch,symbol&accent=FFB27A`. With parts, the prompt is built fresh, so a link gives everyone the same prompt. Without parts, or with `keep=true`, it changes the current draft and keeps the user’s own part settings. Links use the rules in `src/ai.ts`, open a preview only, and leave the address bar after Apply or Cancel. `src/guide.ts` writes `llms.txt` and `schema.json` from the same tables during the build. A local MCP server is a later option if links are not enough.
+
+An untouched default is never saved, so an empty read after a quick reload cannot replace a stored draft.
+
+## Cursor
+
+The v2 `cursor` object holds `shape`, `blink` and `color`; an empty color matches the text. Older drafts get a blinking bar. Ghostty's shell integration forces a bar at the prompt, so any other shape or a steady cursor also exports `shell-integration-features = no-cursor`. The preview draws the cursor over the input and uses the browser caret for characters outside ASCII.
+
 ## Website appearance
 
-Shellcoat uses a dark desktop with a menu bar, a simulated terminal, Prompt and Look windows, and a dock. The backdrop, clock and layered terminal icon are browser-only. The header and favicon share the inline asset in `src/shellcoat.svg`. Custom menus and the color editor live in `src/controls.tsx`. Quick start and the full tour live under Help.
+Shellcoat uses a dark desktop with a menu bar, a simulated terminal, Prompt and Look windows, and a dock. The backdrop and layered terminal icon are browser-only. The header and favicon share the inline asset in `src/shellcoat.svg`. Custom menus and the color editor live in `src/controls.tsx`. Quick start and the full tour live under Help.
 
-Focus mode expands the terminal and hides the side windows and dock without remounting the session. The full desktop returns during guidance. The prompt list highlights the right-hand section. The dock separates context, Git, status and layout parts.
+Focus mode expands the terminal and hides the side windows and dock without remounting the session. The full desktop returns during guidance. The prompt list highlights the right-hand section. The dock sits under the terminal and shows eight common parts; More shows the rest. Keep the first screen to the terminal, Copy and a few choices, and put new features behind a click.
 
 ## Current implementation and limits
 
@@ -58,11 +77,14 @@ The editor opens the saved project or Everyday Git in Glacier. Examples preview 
 
 - `src/project.ts` defines the v2 schema, validation, legacy migration, examples, palette changes and simulated segments. Zero depth means full path. Each component has its own ID, enabled flag, weight, color, optional failure color and surrounding text. Branch, dirty and exit conditions follow their kinds.
 - `src/main.tsx` manages the draft, inspector, simulated scenarios and exports. It writes `shellcoat.v2` and leaves `shellcoat` intact. Invalid stored data pauses saving and offers recovery. JSON imports accept validated v2 snapshots.
+- `src/runtimes.ts` lists supported markers and three sample projects. The browser keeps simulated versions in the session context. The saved v2 parts store only the language kind, editable label and normal styling fields. Zsh checks nearby files for numeric declarations and shows a label alone for unpinned projects. Clearing the label hides unpinned projects. Language parts never query installed runtime versions.
+- Package reads a release independently from the nearest `package.json` or `pyproject.toml` using isolated Python 3 (3.11+ for TOML). Zsh caches the result by file metadata, skips symlinks and limits manifest size to 256 KiB. Missing or unsupported data hides the entire part.
+- Ahead and Behind share a local Git comparison against the configured upstream. Jobs uses Zsh’s `%j`. Zero counts are hidden. The simulator treats branches as tracked, resets counts on branch changes and remembers counts by checkout. A simulated fetch adds one upstream commit. Simulated jobs persist across folders until `wait` and stay separate across SSH sessions. These values never enter saved projects or Ghostty settings.
 - `src/generate.ts` emits the ordered left and optional right prompts, Ghostty settings and editable JSON. The precmd hook captures status first. Branch and dirty checks run independently, once per enabled kind. Git status is synchronous. The snippet enables PROMPT_PERCENT and disables PROMPT_SUBST and PROMPT_BANG. Check theme interactions before persistent installation.
 - `themes/` contains the original palettes and reset defaults. `tests/fixtures/` freezes the three originals and a modified draft. Tests compare expanded Zsh text with preview segments across repository states and failure recovery.
 - `src/style.css` controls the responsive layout and browser artwork. `standalone.mjs` embeds built assets into dist/Shellcoat.html.
 
-The site is a dark desktop (see docs/REDESIGN.md): a menu bar, a hero, a typeable pretend terminal in the centre (`src/shell.ts`), Prompt / In plain words / Look windows, a dock of parts and a settings popover that opens beside the clicked prompt part. Prompt order uses a drag handle per row (pointer, pen and touch) that also accepts ArrowUp and ArrowDown and announces the new position. Duration and editable simulated values (the Custom scenario) are implemented; see docs/PLAN.md milestone 2 progress. Split Git status (staged, unstaged, untracked, conflicts), SSH-only user and host, and the Remote work example are implemented. New line, Right side (RPROMPT) and the Long builds example are implemented. General edit history (undo and redo) is implemented. Browser storage for local files varies by browser and file location. Keep a JSON backup.
+The site is a dark desktop (see docs/REDESIGN.md): a menu bar, a hero, a typeable pretend terminal in the centre (`src/shell.ts`), Prompt / Look windows, a dock of parts and a settings popover that opens beside the clicked prompt part. Prompt order uses a drag handle per row (pointer, pen and touch) that also accepts ArrowUp and ArrowDown and announces the new position. Duration and editable simulated values (the Custom scenario) are implemented; see docs/PLAN.md milestone 2 progress. Split Git status (staged, unstaged, untracked, conflicts), SSH-only user and host, and the Remote work example are implemented. New line, Right side (RPROMPT) and the Long builds example are implemented. General edit history (undo and redo) is implemented. Browser storage for local files varies by browser and file location. Keep a JSON backup.
 
 ## Scope and decisions
 

@@ -1,10 +1,93 @@
-import {
-  valid,
-  changes,
-  place,
-  type Project,
-  type Part,
-} from "./project.ts";
+import { valid, changes, place, type Project, type Part } from "./project.ts";
+import { runtimeKinds, runtimes, type Runtime } from "./runtimes.ts";
+
+// Look up each enabled language once, including when left and right prompts
+// share it. Only fixed file names and numeric captures reach the prompt.
+function detectRuntime(kind: Runtime) {
+  const { pins, markers } = runtimes[kind];
+  const files = [...pins, ...markers].map((file) => '"$sc_dir/' + file + '"');
+  const pin = pins
+    .map((file) => '$sc_file == "$sc_dir/' + file + '"')
+    .join(" || ");
+  const pattern =
+    kind === "go"
+      ? "^go[[:blank:]]+([0-9]+[.][0-9]+([.][0-9]+)?)[[:space:]]*(//.*)?$"
+      : "^[[:blank:]]*v?([0-9]+([.][0-9]+){0,2})[[:space:]]*$";
+  const scan =
+    kind === "go"
+      ? 'for sc_line in "${(@f)sc_data}"; do'
+      : "for sc_line in \"${sc_data%%$'\\n'*}\"; do";
+  return `
+    if (( ! sc_${kind} )); then
+      for sc_file in ${files.join(" ")}; do
+        [[ -f $sc_file && ! -L $sc_file ]] || continue
+        sc_${kind}=1
+        if [[ -r $sc_file && ( ${pin} ) ]]; then
+          sc_data=''
+          IFS= read -r -k 4096 -u 0 sc_data 2>/dev/null < "$sc_file" || :
+          ${scan}
+            if [[ $sc_line =~ '${pattern}' ]]; then
+              sc_${kind}_version=$match[1]
+              break
+            fi
+          done
+        fi
+        break
+      done
+    fi`;
+}
+
+// Keep the last parsed result across redraws, including missing versions.
+// Python runs in isolated mode without site packages or project imports.
+const detectPackage = `
+    if (( ! sc_package )); then
+      for sc_file in "$sc_dir/package.json" "$sc_dir/pyproject.toml"; do
+        [[ -f $sc_file && ! -L $sc_file ]] || continue
+        sc_package=1
+        [[ -r $sc_file ]] || break
+        zstat -H sc_meta -F '%s.%9.' "$sc_file" 2>/dev/null || break
+        (( sc_meta[size] <= 262144 )) || break
+        sc_key="$sc_meta[device]:$sc_meta[inode]:$sc_meta[size]:$sc_meta[mtime]:$sc_meta[ctime]:$sc_file"
+        if [[ $sc_key != "$_shellcoat_pkg_key" ]]; then
+          _shellcoat_pkg_key=$sc_key
+          _shellcoat_pkg_version=$(command python3 -I -S -c '
+import re, sys
+with open(sys.argv[1], "rb") as f:
+    data = f.read(262145)
+if len(data) > 262144:
+    sys.exit(1)
+if sys.argv[1].endswith(".json"):
+    import json
+    version = json.loads(data)["version"]
+else:
+    import tomllib
+    version = tomllib.loads(data.decode("utf-8"))["project"]["version"]
+m = re.fullmatch(r"v?([0-9][0-9A-Za-z.+_-]{0,79})", version)
+if m:
+    print(m[1])
+' "$sc_file" 2>/dev/null) || _shellcoat_pkg_version=''
+        fi
+        sc_package_version=$_shellcoat_pkg_version
+        break
+      done
+    fi`;
+
+function projectChecks(active: Part[], pkg: boolean) {
+  const enabled = runtimeKinds.filter((k) => active.some((c) => c.kind === k));
+  const checks = pkg ? [...enabled, "package"] : enabled;
+  if (!checks.length) return "";
+  return `
+  # Project versions, read as data. Stop at the repository boundary.
+  local sc_dir="$PWD" sc_file sc_data sc_line MATCH MBEGIN MEND
+  local -a match mbegin mend${pkg ? "\n  local -A sc_meta\n  local sc_key" : ""}
+  local ${checks.map((k) => "sc_" + k + "=0 sc_" + k + "_version=''").join(" ")}
+  repeat 12; do
+    [[ $sc_dir == / || $sc_dir == "$HOME" ]] && break${enabled.map(detectRuntime).join("")}${pkg ? detectPackage : ""}
+    (( ${checks.map((k) => "sc_" + k).join(" && ")} )) && break
+    [[ -e "$sc_dir/.git" ]] && break
+    sc_dir=\${sc_dir:h}
+  done`;
+}
 
 // Quote once for Zsh parsing, double percent signs for the later prompt expansion.
 function quote(s: string) {
@@ -19,6 +102,28 @@ function emit(c: Part, target = "PROMPT") {
   let value = quote(c.text),
     condition = "";
   switch (c.kind) {
+    case "node":
+    case "go":
+    case "python": {
+      const version = "sc_" + c.kind + "_version";
+      condition = c.text
+        ? "(( sc_" + c.kind + " ))"
+        : "[[ -n $" + version + " ]]";
+      value += c.text
+        ? '"${' + version + ":+ $" + version + '}"'
+        : '"$' + version + '"';
+      break;
+    }
+    case "package":
+      condition = "[[ -n $sc_package_version ]]";
+      value = '"$sc_package_version"';
+      break;
+    case "jobs":
+    case "ahead":
+    case "behind":
+      condition = "[[ $sc_" + c.kind + " == <1-> ]]";
+      value = '"$sc_' + c.kind + '"';
+      break;
     case "directory":
       value = "'%" + (c.depth || "") + "~'";
       break;
@@ -74,6 +179,10 @@ function emit(c: Part, target = "PROMPT") {
     "\n"
   );
 }
+/** True when the cursor differs from the bar Ghostty shows at a prompt. */
+export const customCursor = (t: Project) =>
+  t.cursor.shape !== "bar" || !t.cursor.blink;
+
 export function generate(t: Project) {
   if (!valid(t)) throw Error("Invalid project");
   const active = t.components.filter((c) => c.enabled);
@@ -88,6 +197,17 @@ export function generate(t: Project) {
     (where[i].side === "right" ? right : left).push(c);
   });
   const owns = t.components.some((c) => c.kind === "right" && c.enabled);
+  const pkg = active.some((c) => c.kind === "package");
+  const jobs = active.some((c) => c.kind === "jobs")
+    ? "\n  local sc_jobs=${(%):-%j}"
+    : "";
+  const upstream = active.some((c) => c.kind === "ahead" || c.kind === "behind")
+    ? `
+  local sc_ahead=0 sc_behind=0 sc_counts
+  if sc_counts=$(GIT_NO_LAZY_FETCH=1 command git rev-list --left-right --count 'HEAD...@{upstream}' -- 2>/dev/null); then
+    IFS=$'\\t' read -r sc_ahead sc_behind <<< "$sc_counts"
+  fi`
+    : "";
   const branch = active.some((c) => c.kind === "branch");
   const dirty = active.some((c) => c.kind === "dirty");
   const split = changes.filter((k) => active.some((c) => c.kind === k));
@@ -153,29 +273,41 @@ autoload -Uz add-zsh-hook
 unsetopt prompt_subst prompt_bang
 setopt prompt_percent
 ${
-  timed
-    ? `zmodload zsh/datetime
+  pkg
+    ? `zmodload -F zsh/stat b:zstat 2>/dev/null
+typeset -g _shellcoat_pkg_key='' _shellcoat_pkg_version=''
+`
+    : ""
+}${
+      timed
+        ? `zmodload zsh/datetime
 typeset -gF _shellcoat_start=0
 _shellcoat_preexec() { _shellcoat_start=$EPOCHREALTIME }
 add-zsh-hook preexec _shellcoat_preexec
 `
-    : ""
-}_shellcoat_prompt() {
+        : ""
+    }_shellcoat_prompt() {
   local last=$?
   emulate -L zsh
-  local shade${timing}${remote}${git}
+  local shade${timing}${remote}${git}${jobs}${upstream}${projectChecks(active, pkg)}
   PROMPT=''
 ${left.map((c) => emit(c)).join("")}${
-    owns ? "  RPROMPT=''\n" + right.map((c) => emit(c, "RPROMPT")).join("") : ""
-  }  return 0
+      owns
+        ? "  RPROMPT=''\n" + right.map((c) => emit(c, "RPROMPT")).join("")
+        : ""
+    }  return 0
 }
 add-zsh-hook precmd _shellcoat_prompt
 `,
     Ghostty: `background = ${t.background.slice(1)}
 foreground = ${t.foreground.slice(1)}
 font-size = ${t.size}
-cursor-style = bar
-cursor-color = ${t.foreground.slice(1)}
+cursor-style = ${t.cursor.shape}
+${t.cursor.blink ? "" : "cursor-style-blink = false\n"}${
+      // Ghostty's shell integration otherwise forces a bar at the prompt.
+      customCursor(t) ? "shell-integration-features = no-cursor\n" : ""
+    }cursor-color = ${(t.cursor.color || t.foreground).slice(1)}
+${t.ansi.map((color, i) => "palette = " + i + "=" + color).join("\n")}
 `,
     JSON: JSON.stringify(t, null, 2),
   };

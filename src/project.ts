@@ -1,3 +1,5 @@
+import { ansiNames, defaultAnsi } from "./ansi.ts";
+import { demos, isRuntime, runtimes, type Versions } from "./runtimes.ts";
 export const key = "shellcoat.v2";
 export const symbols = ["→", "❯", "$", "λ"];
 export const labels = {
@@ -9,6 +11,13 @@ export const labels = {
   unstaged: "Unstaged",
   untracked: "Untracked",
   conflicts: "Conflicts",
+  ahead: "Ahead",
+  behind: "Behind",
+  node: runtimes.node.name,
+  go: runtimes.go.name,
+  python: runtimes.python.name,
+  package: "Package",
+  jobs: "Jobs",
   exit: "Exit status",
   duration: "Duration",
   symbol: "Symbol",
@@ -23,7 +32,7 @@ export const structural = (k: Kind) => k === "newline" || k === "right";
 export const changes = ["staged", "unstaged", "untracked", "conflicts"] as const;
 export type Change = (typeof changes)[number];
 const quiet: Record<Change, string> = {
-  staged: "Nothing staged · try git add .",
+  staged: "Nothing staged · try touch notes.md then git add .",
   unstaged: "No unstaged edits · try vim README.md",
   untracked: "No untracked files · try touch notes.md",
   conflicts: "No conflicts · try git merge feature",
@@ -34,6 +43,8 @@ export const examples = {
   minimal: "Minimal",
   remote: "Remote work",
   builds: "Long builds",
+  projects: "Project versions",
+  activity: "Git & jobs",
   empty: "Start empty",
 };
 export type Example = keyof typeof examples;
@@ -66,20 +77,37 @@ export type Part = {
   /** Seconds a command must run before Duration appears. Other kinds ignore it. */
   threshold: number;
 };
+export const cursorShapes = ["bar", "block", "underline"] as const;
+/** Ghostty cursor. An empty color matches the terminal text. */
+export type Cursor = {
+  shape: (typeof cursorShapes)[number];
+  blink: boolean;
+  color: string;
+};
+const defaultCursor = (): Cursor => ({ shape: "bar", blink: true, color: "" });
 export type Project = Palette & {
   version: 2;
+  cursor: Cursor;
+  ansi: string[];
   size: number;
   components: Part[];
 };
 
 function colorFor(p: Palette, kind: Kind) {
+  if (isRuntime(kind)) return runtimes[kind].color;
   switch (kind) {
     case "directory":
       return p.path;
     case "dirty":
     case "unstaged":
+    case "behind":
       return "#F1B76D";
+    case "package":
+      return "#CBA6F7";
+    case "jobs":
+      return "#89DCEB";
     case "staged":
+    case "ahead":
       return "#A6E3A1";
     case "conflicts":
       return "#FF9795";
@@ -92,6 +120,16 @@ function colorFor(p: Palette, kind: Kind) {
       return p.muted;
   }
 }
+const defaultPrefixes: Partial<Record<Kind, string>> = {
+  branch: " │ ",
+  exit: " [",
+  duration: " ",
+  ahead: " ↑",
+  behind: " ↓",
+  jobs: " jobs ",
+  package: " v",
+};
+
 export function part(
   p: Palette,
   kind: Kind,
@@ -103,19 +141,15 @@ export function part(
     enabled: true,
     color: colorFor(p, kind),
     bold: kind === "directory",
-    prefix:
-      kind === "branch"
-        ? " │ "
-        : kind === "exit"
-          ? " ["
-          : kind === "duration"
-            ? " "
-            : "",
+    prefix: isRuntime(kind) ? " " : defaultPrefixes[kind] ?? "",
     suffix: kind === "exit" ? "]" : kind === "host" ? ":" : "",
     depth: 0,
     failureColor: "",
     threshold: 3,
     text: {
+      node: runtimes.node.label,
+      go: runtimes.go.label,
+      python: runtimes.python.label,
       dirty: "*",
       staged: "+",
       unstaged: "!",
@@ -123,6 +157,10 @@ export function part(
       conflicts: "=",
       symbol: "→",
       literal: " │ ",
+      ahead: "",
+      behind: "",
+      jobs: "",
+      package: "",
       duration: "",
       host: "",
       newline: "",
@@ -148,21 +186,23 @@ export function paint(p: Project, palette: Palette): Project {
     })),
   };
 }
-export function create(p: Project, example: Example): Project {
-  const order: Kind[] =
-    example === "empty"
-      ? []
-      : example === "minimal"
-        ? ["directory", "exit", "symbol"]
-        : example === "remote"
-          ? ["host", "directory", "branch", "dirty", "exit", "symbol"]
-          : example === "builds"
-            ? ["directory", "branch", "dirty", "newline", "symbol", "right", "exit", "duration"]
-            : ["directory", "branch", "dirty", "exit", "symbol"];
+/** Build the prompt for an example, or from a list of parts in order. */
+export function create(p: Project, example: Example | Kind[]): Project {
+  const orders: Record<Example, Kind[]> = {
+    empty: [],
+    minimal: ["directory", "exit", "symbol"],
+    remote: ["host", "directory", "branch", "dirty", "exit", "symbol"],
+    builds: ["directory", "branch", "dirty", "newline", "symbol", "right", "exit", "duration"],
+    projects: ["directory", "branch", "dirty", "node", "go", "python", "package", "exit", "symbol"],
+    activity: ["directory", "branch", "dirty", "ahead", "behind", "jobs", "exit", "symbol"],
+    everyday: ["directory", "branch", "dirty", "exit", "symbol"],
+  };
+  const order = Array.isArray(example) ? example : orders[example];
   return {
     ...p,
-    components: order.map((kind) => {
-      const c = part(p, kind, kind);
+    components: order.map((kind, i) => {
+      const repeat = order.indexOf(kind) < i;
+      const c = part(p, kind, repeat ? kind + "-" + i : kind);
       if (kind === "symbol")
         Object.assign(c, {
           // On its own line the symbol needs no leading space.
@@ -182,6 +222,8 @@ export function migrate(t: Legacy): Project {
   const p = create(
     {
       version: 2,
+      cursor: defaultCursor(),
+      ansi: defaultAnsi(name),
       name,
       background,
       foreground,
@@ -265,15 +307,29 @@ export function valid(v: unknown): v is Project {
   return record(v, {
     ...base,
     version: (x) => x === 2,
+    cursor: (x) =>
+      record(x, {
+        shape: (s) => cursorShapes.includes(s as Cursor["shape"]),
+        blink: flag,
+        color: (c) => c === "" || hex(c),
+      }),
+    ansi: (x) =>
+      Array.isArray(x) && x.length === ansiNames.length &&
+      ansiNames.every((_, i) => hex(x[i])),
     components: (x) =>
       Array.isArray(x) &&
       x.every(validPart) &&
       new Set(x.map((c) => c.id)).size === x.length,
   });
 }
-// v2 drafts saved before Duration existed have no threshold. Add the default
-// so they keep loading; every other field is still validated strictly.
+// Fill only missing fields in older v2 projects. Explicit invalid values
+// must still go through the normal recovery path.
 function upgrade(v: unknown) {
+  if (v && typeof v === "object" && "name" in v && typeof v.name === "string" &&
+      !Object.hasOwn(v, "ansi"))
+    Object.assign(v, { ansi: defaultAnsi(v.name) });
+  if (v && typeof v === "object" && !Object.hasOwn(v, "cursor"))
+    Object.assign(v, { cursor: defaultCursor() });
   const list = (v as { components?: unknown })?.components;
   if (Array.isArray(list))
     for (const c of list)
@@ -304,6 +360,11 @@ export function restore(current: string | null, old: string | null) {
 }
 
 export type Context = {
+  versions?: Versions;
+  packageVersion?: string;
+  ahead?: number;
+  behind?: number;
+  jobs?: number;
   path: string;
   branch: string;
   /** Any change at all. Kept consistent with the four flags below. */
@@ -334,6 +395,33 @@ export function segments(p: Project, ctx: Context) {
     let value = c.text,
       hidden = c.enabled ? "" : "Disabled";
     switch (c.kind) {
+      case "node":
+      case "go":
+      case "python": {
+        const version = ctx.versions?.[c.kind];
+        value = [c.text, version].filter(Boolean).join(" ");
+        if (version === undefined)
+          hidden ||= "Try cd " + demos[c.kind].path;
+        else if (!value)
+          hidden ||= "No version or label";
+        break;
+      }
+      case "package":
+        value = ctx.packageVersion ?? "";
+        if (!value) hidden ||= "No package version · try cd ~/dev/web";
+        break;
+      case "jobs":
+        value = String(ctx.jobs ?? 0);
+        if (!ctx.jobs) hidden ||= "No jobs · try sleep 5 &";
+        break;
+      case "ahead":
+      case "behind":
+        value = String(ctx[c.kind] ?? 0);
+        if (!ctx.branch) hidden ||= "Outside Git · try cd ~/dev/shellcoat";
+        else if (!ctx[c.kind]) hidden ||= c.kind === "ahead"
+          ? "No local commits to push · try touch notes.md then git add . then git commit -m wip"
+          : "No commits to pull · try git fetch";
+        break;
       case "directory":
         value = c.depth
           ? ctx.path.split("/").slice(-c.depth).join("/")
@@ -344,14 +432,15 @@ export function segments(p: Project, ctx: Context) {
         if (!value) hidden ||= "Outside Git · try cd ~/dev/shellcoat";
         break;
       case "dirty":
-        if (!ctx.dirty) hidden ||= "No changes · try touch notes.md";
+        if (!ctx.branch) hidden ||= "Outside Git · try cd ~/dev/shellcoat";
+        else if (!ctx.dirty) hidden ||= "No changes · try touch notes.md";
         break;
       case "staged":
       case "unstaged":
       case "untracked":
       case "conflicts":
-        if (!ctx[c.kind])
-          hidden ||= quiet[c.kind];
+        if (!ctx.branch) hidden ||= "Outside Git · try cd ~/dev/shellcoat";
+        else if (!ctx[c.kind]) hidden ||= quiet[c.kind];
         break;
       case "exit":
         value = String(ctx.status);
@@ -371,7 +460,7 @@ export function segments(p: Project, ctx: Context) {
       case "duration":
         if (ctx.duration === undefined || ctx.duration < 0) {
           value = "";
-          hidden ||= "No command ran · press Return on a command";
+          hidden ||= "No command ran · try sleep " + (Math.ceil(c.threshold) + 2);
         } else {
           value = took(ctx.duration);
           if (ctx.duration < c.threshold)
@@ -387,6 +476,12 @@ export function segments(p: Project, ctx: Context) {
       color: ctx.status && c.failureColor ? c.failureColor : c.color,
     };
   });
+}
+
+/** Split a hidden reason into its text and the demo commands that help. */
+export function hint(hidden: string) {
+  const [, reason, commands] = /^(.*?)(?: · )?(?:try (.+))?$/i.exec(hidden)!;
+  return { reason, commands: commands ? commands.split(" then ") : [] };
 }
 
 /**
@@ -436,6 +531,10 @@ const punctuation: Record<Look, Partial<Record<Kind, Marks>>> = {
     unstaged: { prefix: "", suffix: "", text: "!" },
     untracked: { prefix: "", suffix: "", text: "?" },
     conflicts: { prefix: "", suffix: "", text: "=" },
+    ahead: { prefix: " ↑", suffix: "" },
+    behind: { prefix: " ↓", suffix: "" },
+    jobs: { prefix: " jobs ", suffix: "" },
+    package: { prefix: " v", suffix: "" },
     exit: { prefix: " [", suffix: "]" },
     duration: { prefix: " ", suffix: "" },
     symbol: { prefix: " ", suffix: " ", text: "→" },
@@ -449,6 +548,10 @@ const punctuation: Record<Look, Partial<Record<Kind, Marks>>> = {
     unstaged: { prefix: "", suffix: "", text: "!" },
     untracked: { prefix: "", suffix: "", text: "?" },
     conflicts: { prefix: "", suffix: "", text: "=" },
+    ahead: { prefix: " ahead ", suffix: "" },
+    behind: { prefix: " behind ", suffix: "" },
+    jobs: { prefix: " jobs ", suffix: "" },
+    package: { prefix: " v", suffix: "" },
     exit: { prefix: " ✗ ", suffix: "" },
     duration: { prefix: " took ", suffix: "" },
     symbol: { prefix: " ", suffix: " ", text: "❯" },
@@ -568,7 +671,13 @@ export function accent(p: Project, color: string): Project {
 export function insertionIndex(list: Part[], kind: Kind): number {
   if (kind === "host") return 0;
   if (kind === "right") return list.length;
-  const git: Kind[] = ["branch", "dirty", ...changes];
+  if (isRuntime(kind) || kind === "package") {
+    const before = list.findIndex((c) =>
+      ["jobs", "exit", "duration", "symbol", "newline", "right"].includes(c.kind)
+    );
+    return before === -1 ? list.length : before;
+  }
+  const git: Kind[] = ["branch", "dirty", ...changes, "ahead", "behind"];
   if (git.includes(kind)) {
     const index = list.map((c) => git.includes(c.kind)).lastIndexOf(true);
     if (index >= 0) return index + 1;
