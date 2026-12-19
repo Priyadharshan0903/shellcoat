@@ -2,6 +2,31 @@ import mark from "./shellcoat.svg?inline";
 import { Dropdown, Color, Menu } from "./controls.tsx";
 import { Tour, type Step } from "./tour.tsx";
 import {
+  StarButton,
+  StarNudge,
+  useStars,
+  startCounting,
+  counting,
+  track,
+} from "./community.tsx";
+import {
+  Window,
+  Popover,
+  Dock,
+  Clock,
+  describe,
+  PART,
+} from "./desktop.tsx";
+import {
+  start,
+  run,
+  opening,
+  suggestions,
+  LIMIT,
+  type Shell,
+  type Line,
+} from "./shell.ts";
+import {
   useState,
   useEffect,
   useRef,
@@ -10,6 +35,8 @@ import {
   useLayoutEffect,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -24,10 +51,10 @@ import {
   GripVertical,
   Trash2,
   Upload,
-  Monitor,
-  Moon,
-  Sun,
   Compass,
+  Check,
+  Keyboard,
+  ListTree,
   Github,
   Undo2,
   Redo2,
@@ -49,6 +76,14 @@ import {
   create,
   layout,
   structural,
+  looks,
+  restyle,
+  lookOf,
+  lines,
+  linesOf,
+  accents,
+  accent,
+  type Look,
   kinds,
   labels,
   symbols,
@@ -63,38 +98,6 @@ import {
 import "./style.css";
 const presets = [Glacier, Matcha, Ember];
 const formats = ["Zsh", "Ghostty", "JSON"] as const;
-// Fictional preview data. Never exported. Durations are in seconds.
-const cleanRepo: Context = {
-  path: "~/dev/shellcoat",
-  branch: "main",
-  dirty: false,
-  status: 0,
-  duration: 0.2,
-  ssh: false,
-  user: "dev",
-  host: "laptop",
-};
-const dirty: Context = {
-  ...cleanRepo,
-  dirty: true,
-  unstaged: true,
-  duration: 0.1,
-};
-const failed: Context = { ...dirty, status: 1, duration: 4.2 };
-const desk: Context = { ...cleanRepo, path: "~/Desktop", branch: "" };
-// The same checkout on a fictional remote machine.
-const remote: Context = { ...cleanRepo, ssh: true, host: "build-box" };
-const scenes = {
-  Session: failed,
-  Directory: desk,
-  "Clean Git": cleanRepo,
-  "Dirty Git": dirty,
-  Failure: failed,
-  Recovery: dirty,
-  Remote: remote,
-  Custom: failed,
-};
-type Scene = keyof typeof scenes;
 const thresholds = [0, 0.5, 1, 2, 3, 5, 10, 30, 60];
 const seconds = (n: number) => (n ? n + " s" : "Always");
 /** A numeric text field that keeps partial input like "4." while typing. */
@@ -159,7 +162,7 @@ function Simulation({
   return (
     <details className="terminal simulate">
       <summary>
-        Simulated values <span className="tag">Browser only</span>
+        Set values directly <span className="tag">Browser only</span>
       </summary>
       <div className="fields">
         <label>
@@ -234,31 +237,80 @@ function Simulation({
     </details>
   );
 }
+type Entry = { ctx: Context; command: string; output: Line[] };
+/** Replay the opening commands so the terminal starts mid-session. */
+function boot() {
+  let shell = start();
+  const entries: Entry[] = [];
+  for (const command of opening) {
+    const r = run(shell, command);
+    entries.push({ ctx: shell.ctx, command, output: r.output });
+    shell = r.shell;
+  }
+  return { shell, entries };
+}
 function Preview({
   t,
-  scene,
   ctx,
-  set,
+  entries,
+  exec,
+  restart,
   edit,
-  select,
+  segDown,
+  segKey,
+  drop,
+  add,
 }: {
   t: Project;
-  scene: Scene;
   ctx: Context;
-  set: (s: Scene) => void;
+  entries: Entry[];
+  exec: (command: string) => void;
+  restart: () => void;
   edit: (d: Partial<Context>) => void;
-  select?: (id: string) => void;
+  /** Live prompt segments: pointer down starts a click or a drag. */
+  segDown?: (e: ReactPointerEvent<HTMLElement>, id: string) => void;
+  segKey?: (e: ReactKeyboardEvent<HTMLElement>, id: string) => void;
+  /** A part dragged in from the dock. */
+  drop?: (k: Kind) => void;
+  add?: ReactNode;
 }) {
-  // One prompt line: left parts, then the typed command, with the right
-  // side pinned to the far edge of the last line, as Zsh draws RPROMPT.
-  function line(context: Context, command = "", cursor = false) {
+  const [over, setOver] = useState(false);
+  const [input, setInput] = useState("");
+  const [recall, setRecall] = useState(-1);
+  const field = useRef<HTMLInputElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const typed = entries.map((e) => e.command).filter(Boolean);
+  useEffect(() => {
+    body.current?.scrollTo({ top: body.current.scrollHeight });
+  }, [entries]);
+  const tones = {
+    plain: t.foreground,
+    muted: t.muted,
+    red: "#FF9795",
+    green: "#A6E3A1",
+  };
+  // One prompt line: left parts, then the command, with the right side
+  // pinned to the far edge of the last line, as Zsh draws RPROMPT.
+  function line(context: Context, command: ReactNode, live = false) {
     const parts = layout(t, context).filter((c) => !c.hidden);
+    const editable = live && !!segDown;
     const span = (c: (typeof parts)[number]) => (
       <span
         key={c.id}
+        className={editable ? "seg live" : "seg"}
+        data-seg={editable ? c.id : undefined}
         style={{ fontWeight: c.bold ? 700 : 400, color: c.color }}
-        title={labels[c.kind]}
-        onClick={() => select?.(c.id)}
+        title={editable ? labels[c.kind] + " · click to edit, drag to move" : labels[c.kind]}
+        role={editable ? "button" : undefined}
+        tabIndex={editable ? 0 : undefined}
+        aria-label={
+          editable
+            ? "Edit " + labels[c.kind] + ". Alt and arrow keys move it."
+            : undefined
+        }
+        onPointerDown={editable ? (e) => segDown!(e, c.id) : undefined}
+        onKeyDown={editable ? (e) => segKey?.(e, c.id) : undefined}
+        onClick={(e) => e.stopPropagation()}
       >
         {c.value}
       </span>
@@ -269,78 +321,137 @@ function Preview({
         <span className="pl">
           {parts.filter((c) => c.side === "left").map(span)}
           {command}
-          {cursor && <span className="cursor" />}
         </span>
         {right.length > 0 && <span className="pr">{right.map(span)}</span>}
       </div>
     );
   }
-  const out = (text: string) => <div style={{ color: t.muted }}>{text}</div>;
+  function submit(command: string) {
+    exec(command);
+    setInput("");
+    setRecall(-1);
+  }
+  const last = entries.at(-1);
   return (
     <section className="preview">
-      <div className="row">
-        <h2>
-          <SquareTerminal />
-          Live preview
-        </h2>
-        <Dropdown
-          label="Scenario"
-          options={Object.keys(scenes)}
-          index={Object.keys(scenes).indexOf(scene)}
-          set={(i) => set(Object.keys(scenes)[i] as Scene)}
-        />
-      </div>
-      <div className="stage" style={{ "--glow": t.path } as CSSProperties}>
+      <div className="stage">
         <div
-          className="screen"
+          className={over ? "screen over" : "screen"}
+          onDragOver={(e) => {
+            if (!drop || !e.dataTransfer.types.includes(PART)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            setOver(false);
+            const k = e.dataTransfer.getData(PART) as Kind;
+            if (drop && kinds.includes(k)) {
+              e.preventDefault();
+              drop(k);
+            }
+          }}
           style={{
             background: t.background,
             color: t.foreground,
             fontSize: t.size,
           }}
+          onClick={() => field.current?.focus({ preventScroll: true })}
         >
           <div className="bar">
             <i />
-            {ctx.path} — zsh
+            <span className="bar-title">
+              {(ctx.ssh ? ctx.user + "@" + ctx.host + ": " : "") + ctx.path} —
+              zsh
+            </span>
+            <span className="bar-actions" onClick={(e) => e.stopPropagation()}>
+              {add}
+              <button
+                className="icon"
+                title="Restart session"
+                aria-label="Restart session"
+                onClick={restart}
+              >
+                <RotateCcw />
+              </button>
+            </span>
           </div>
-          {scene === "Session" && (
-            <div className="entry">{line(desk, "cd ~/dev/shellcoat")}</div>
-          )}
-          {scene === "Directory" && (
-            <div className="entry">
-              {line(desk, "ls")}
-              {out("design notes.md   projects")}
+          <div className="term-body" ref={body}>
+            {entries.map((e, i) => (
+              <div className="entry" key={i}>
+                {line(e.ctx, e.command)}
+                {e.output.map((o, k) => (
+                  <div key={k} style={{ color: tones[o.tone] }}>
+                    {o.text}
+                  </div>
+                ))}
+              </div>
+            ))}
+            <div className="entry term-live">
+              {line(
+                ctx,
+                <input
+                  ref={field}
+                  className="term-input"
+                  aria-label="Pretend terminal. Type a command such as help, then press Return."
+                  value={input}
+                  maxLength={LIMIT}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  style={{ width: input.length + 2 + "ch", color: t.foreground }}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      submit(input);
+                    } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                      if (!typed.length) return;
+                      e.preventDefault();
+                      const up = e.key === "ArrowUp";
+                      const next =
+                        recall < 0
+                          ? up
+                            ? typed.length - 1
+                            : -1
+                          : recall + (up ? -1 : 1);
+                      if (next >= typed.length || next < 0) {
+                        setRecall(-1);
+                        setInput("");
+                      } else {
+                        setRecall(Math.max(0, next));
+                        setInput(typed[Math.max(0, next)]);
+                      }
+                    }
+                  }}
+                />,
+                true,
+              )}
             </div>
-          )}
-          {["Session", "Dirty Git", "Clean Git"].includes(scene) && (
-            <div className="entry">
-              {line(ctx.dirty ? dirty : cleanRepo, "git status -s")}
-              {ctx.dirty && out(" M src/main.tsx")}
-            </div>
-          )}
-          {["Session", "Failure", "Recovery"].includes(scene) && (
-            <div className="entry">
-              {line(dirty, "cat todo.md")}
-              {out("cat: todo.md: No such file or directory")}
-            </div>
-          )}
-          {scene === "Recovery" && (
-            <div className="entry">{line(failed, "true")}</div>
-          )}
-          {scene === "Remote" && (
-            <div className="entry">
-              {line(cleanRepo, "ssh build-box")}
-              {out("Last login: Fri Dec 19 09:12 from laptop")}
-              {line(remote, "git pull")}
-              {out("Already up to date.")}
-            </div>
-          )}
-          <div className="entry">{line(ctx, "", true)}</div>
+          </div>
         </div>
       </div>
-      <div className="caption">
-        <span>Simulated data · backdrop is browser-only</span>
+      <div className="try" aria-label="Commands to try">
+        <span className="eyebrow">Try</span>
+        {suggestions.map((command) => (
+          <button key={command} onClick={() => submit(command)}>
+            {command}
+          </button>
+        ))}
       </div>
+      <div className="caption">
+        <span>
+          Pretend terminal · nothing runs on your computer · backdrop is
+          browser-only
+        </span>
+      </div>
+      <span className="sr-only" aria-live="polite">
+        {last
+          ? last.output.map((o) => o.text).join(". ") || "Done. "
+          : ""}
+      </span>
       <Simulation ctx={ctx} edit={edit} />
     </section>
   );
@@ -671,31 +782,6 @@ function load() {
     return { project: migrate(Glacier), raw };
   }
 }
-function SiteTheme() {
-  const [mode, setMode] = useState(
-    () => document.documentElement.style.colorScheme || "system",
-  );
-  const Icon = mode === "dark" ? Moon : mode === "light" ? Sun : Monitor;
-  return (
-    <Dropdown
-      label="Website theme"
-      icon={<Icon />}
-      options={["System", "Light", "Dark"]}
-      index={["system", "light", "dark"].indexOf(mode)}
-      set={(i) => {
-        const next = ["system", "light", "dark"][i];
-        document.documentElement.style.colorScheme =
-          next === "system" ? "" : next;
-        setMode(next);
-        try {
-          localStorage.setItem("shellcoat.siteTheme", next);
-        } catch {
-          /* Current page only. */
-        }
-      }}
-    />
-  );
-}
 function App() {
   const [initial] = useState(load);
   const [raw, recover] = useState(initial.raw);
@@ -709,7 +795,8 @@ function App() {
     at: 0,
   });
   function set(next: Project, key = "") {
-    if (next === t) return;
+    // Choosing what is already chosen is not an edit.
+    if (next === t || JSON.stringify(next) === JSON.stringify(t)) return;
     const h = history.current,
       now = Date.now();
     const merge =
@@ -758,8 +845,71 @@ function App() {
   }, []);
   const [example, browse] = useState<Example>();
   const [id, select] = useState(t.components[0]?.id);
-  const [scene, setScene] = useState<Scene>("Session");
-  const [custom, setCustom] = useState<Context>(scenes.Custom);
+  // Part settings open in a popover beside what was clicked.
+  const [pop, setPop] = useState<{ id: string; anchor: string }>();
+  const closePop = useCallback(() => setPop(undefined), []);
+  function openPart(partId: string, anchor: string) {
+    select(partId);
+    setPop({ id: partId, anchor });
+  }
+  const [copied, setCopied] = useState(false);
+  const stars = useStars();
+  useEffect(() => startCounting(), []);
+  // Ask for a star once, after the prompt has been copied.
+  const [nudge, setNudge] = useState(false);
+  function askForStar() {
+    try {
+      if (localStorage.getItem("shellcoat.starAsked") === "1") return;
+    } catch {
+      return;
+    }
+    setTimeout(() => {
+      if (!document.querySelector(".tour:not(.passive)")) setNudge(true);
+    }, 1400);
+  }
+  function closeNudge() {
+    setNudge(false);
+    try {
+      localStorage.setItem("shellcoat.starAsked", "1");
+    } catch {
+      /* Asked again next visit. */
+    }
+  }
+  const [keys, showKeys] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // First visit: a three-step intro that follows along as people act.
+  const [intro, setIntro] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("shellcoat.introSeen") === "1") return;
+    } catch {
+      return;
+    }
+    const timer = setTimeout(() => setIntro(true), 900);
+    return () => clearTimeout(timer);
+  }, []);
+  const endIntro = useCallback(() => {
+    setIntro(false);
+    try {
+      localStorage.setItem("shellcoat.introSeen", "1");
+    } catch {
+      /* Shown again next visit. */
+    }
+  }, []);
+  // The pretend terminal session. Browser-only; never saved or exported.
+  const [term, setTerm] = useState(boot);
+  const exec = useCallback((command: string) => {
+    setTerm((prev) => {
+      const r = run(prev.shell, command);
+      if (r.clear) return { shell: r.shell, entries: [] };
+      const entry = {
+        ctx: prev.shell.ctx,
+        command: command.slice(0, LIMIT),
+        output: r.output,
+      };
+      return { shell: r.shell, entries: [...prev.entries, entry].slice(-40) };
+    });
+  }, []);
   // Guided tour. It only changes browser-only view state (scenario, example
   // preview, open panels) and puts it back when it ends.
   const [touring, setTouring] = useState(false);
@@ -770,13 +920,18 @@ function App() {
       return true;
     }
   });
-  const before = useRef<{ example?: Example; scene: Scene; sim: boolean }>(
+  const before = useRef<{
+    example?: Example;
+    term: { shell: Shell; entries: Entry[] };
+    sim: boolean;
+  }>(
     undefined,
   );
   function startTour() {
+    track("tour");
     before.current = {
       example,
-      scene,
+      term,
       sim: !!document.querySelector<HTMLDetailsElement>(".simulate")?.open,
     };
     browse(undefined);
@@ -784,10 +939,11 @@ function App() {
   }
   const endTour = useCallback(() => {
     setTouring(false);
+    setPop(undefined);
     const b = before.current;
     if (b) {
       browse(b.example);
-      setScene(b.scene);
+      setTerm(b.term);
       const sim = document.querySelector<HTMLDetailsElement>(".simulate");
       if (sim) sim.open = b.sim;
     }
@@ -831,8 +987,8 @@ function App() {
         ),
       },
       {
-        target: ".action",
-        title: "Add components",
+        target: ".dock",
+        title: "Add parts from the dock",
         fresh: true,
         enter: draft,
         body: (
@@ -855,40 +1011,42 @@ function App() {
               </li>
             </ul>
             <p>
-              Git markers land after your branch; User &amp; host goes first.
+              Click a part or drag it onto the terminal. Git markers land after
+              your branch; User &amp; host goes first.
             </p>
           </>
         ),
       },
       {
         target: ".screen",
-        title: "Live preview",
-        enter: () => {
-          draft();
-          setScene("Session");
-        },
+        title: "Type into the terminal",
+        fresh: true,
+        enter: draft,
         body: (
           <p>
-            A simulated terminal. Nothing runs on your machine. Click any
-            highlighted part of the prompt to edit it.
+            A pretend terminal: try <code>touch notes.md</code>,{" "}
+            <code>git add .</code>, <code>false</code> or <code>sleep 5</code>{" "}
+            and watch the prompt react. <code>help</code> lists every command.
+            Nothing runs on your computer. Click any part of the prompt to edit
+            it.
           </p>
         ),
       },
       {
         target: ".preview",
-        title: "Scenarios, now with Remote",
+        title: "Over SSH",
         fresh: true,
         enter: () => {
           panel(false);
           browse("remote");
-          setScene("Remote");
+          exec("ssh build-box");
         },
         body: (
           <p>
-            Switch between situations such as a dirty checkout or a failed
-            command. <b>Remote</b> shows the same folder locally, then over SSH.
-            The tour is previewing <b>Remote work</b> here; your draft is
-            unchanged.
+            The tour ran <code>ssh build-box</code> while previewing{" "}
+            <b>Remote work</b>: user and host appear only in the remote
+            session. <code>exit</code> brings you back. Your draft and your
+            terminal are restored when the tour ends.
           </p>
         ),
       },
@@ -898,30 +1056,30 @@ function App() {
         fresh: true,
         enter: () => {
           draft();
-          setScene("Failure");
           panel(true);
         },
         body: (
           <p>
-            Change the path, branch, each kind of Git change, exit code, how
-            long the last command took and SSH. Editing switches to{" "}
-            <b>Custom</b>. These values stay in the browser and are never
-            exported.
+            Prefer setting values directly? Change the path, branch, each kind
+            of Git change, exit code, duration and SSH here. They stay in the
+            browser and are never exported.
           </p>
         ),
       },
       {
-        target: ".inspector",
-        title: "Component settings",
+        target: ".popover",
+        title: "Settings open where you click",
+        fresh: true,
         enter: () => {
           panel(false);
           draft();
+          openFirst.current();
         },
         body: (
           <p>
-            Settings for the selected part. <b>Duration</b> has{" "}
-            <b>Show after</b> to set its threshold. Duplicate and remove from
-            the icons at the top right.
+            Click any part of the prompt, in the terminal or the Prompt window,
+            and its settings open beside it. Drag a part sideways in the
+            terminal, or press Alt+←/→ on it, to move it.
           </p>
         ),
       },
@@ -931,14 +1089,16 @@ function App() {
         enter: draft,
         body: (
           <p>
-            Palettes recolor the prompt without changing order or rules. Ghostty
+            Choose <b>One line</b> or <b>Two lines</b>, a <b>Plain</b> (│ →)
+            or <b>Words</b> (on … ❯) style, and an <b>accent</b> colour for
+            your path. None of them change what the prompt does. Ghostty
             colors and font size sit under <b>Terminal settings</b>.
           </p>
         ),
       },
       {
-        target: "header .primary",
-        title: "Export",
+        target: ".cta",
+        title: "Copy or export",
         enter: draft,
         body: (
           <p>
@@ -949,17 +1109,134 @@ function App() {
         ),
       },
     ];
-  }, []);
-  const ctx = scene === "Custom" ? custom : scenes[scene];
-  // Editing a simulated value copies the visible scenario into Custom.
+  }, [exec]);
+  const ctx = term.shell.ctx;
+  // Latest values for callbacks that outlive a render (tour, intro).
+  const live = useRef({ last: "", pop: false, copied: false });
+  live.current = {
+    last: term.entries.at(-1)?.command ?? "",
+    pop: !!pop,
+    copied,
+  };
+  const openFirst = useRef(() => {});
+  const introSteps = useMemo<Step[]>(
+    () => [
+      {
+        target: ".term-input",
+        title: "Type false, then press Return",
+        body: (
+          <p>
+            This terminal is pretend, so nothing runs on your computer. Watch
+            the prompt show the failure.
+          </p>
+        ),
+        until: () => live.current.last === "false",
+      },
+      {
+        target: ".term-live .seg.live",
+        title: "Click any part of the prompt",
+        body: (
+          <p>
+            Its settings open right there. Drag a part sideways to move it.
+          </p>
+        ),
+        until: () => live.current.pop,
+      },
+      {
+        target: ".cta .primary",
+        title: "Copy your prompt",
+        body: (
+          <p>
+            Paste it into <code>zsh -f</code> to try it safely.{" "}
+            <b>Help ▸ Full tour</b> shows everything else.
+          </p>
+        ),
+        until: () => live.current.copied,
+      },
+    ],
+    [],
+  );
+  async function copyZsh() {
+    try {
+      await navigator.clipboard.writeText(generate(t).Zsh);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      track("copy-zsh");
+      askForStar();
+    } catch {
+      show(true);
+    }
+  }
+  // Drag a live prompt segment sideways to move it; a click opens settings.
+  const segAnchor = (partId: string) =>
+    `.term-live [data-seg="${CSS.escape(partId)}"]`;
+  function reorderTo(partId: string, x: number, y: number, key: string) {
+    const hit = Array.from(
+      document.querySelectorAll<HTMLElement>(".term-live [data-seg]"),
+    ).find((el) => {
+      const r = el.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top - 6 && y <= r.bottom + 6;
+    });
+    const target = hit?.dataset.seg;
+    if (!target || target === partId) return;
+    const from = list.findIndex((x) => x.id === partId);
+    const to = list.findIndex((x) => x.id === target);
+    if (from >= 0 && to >= 0) move(from, to, key);
+  }
+  const segHandlers = useRef({ reorderTo, openPart });
+  segHandlers.current = { reorderTo, openPart };
+  function segDown(e: ReactPointerEvent<HTMLElement>, partId: string) {
+    if (e.button !== 0 || example) return;
+    e.preventDefault();
+    const x0 = e.clientX;
+    let moved = false;
+    session.current += 1;
+    const key = "drag:" + session.current;
+    const onMove = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientX - x0) < 6) return;
+      if (!moved) document.body.classList.add("grabbing");
+      moved = true;
+      segHandlers.current.reorderTo(partId, ev.clientX, ev.clientY, key);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      document.body.classList.remove("grabbing");
+      if (!moved) segHandlers.current.openPart(partId, segAnchor(partId));
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
+  function segKey(e: ReactKeyboardEvent<HTMLElement>, partId: string) {
+    if (example) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openPart(partId, segAnchor(partId));
+      return;
+    }
+    if (!e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    const from = list.findIndex((x) => x.id === partId);
+    const to = from + (e.key === "ArrowLeft" ? -1 : 1);
+    if (from < 0 || to < 0 || to >= list.length) return;
+    move(from, to, "arrow:" + partId);
+    announce(labels[list[from].kind] + " moved to position " + (to + 1));
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(segAnchor(partId))?.focus(),
+    );
+  }
+  // Simulated values edit the live session directly.
   function simulate(delta: Partial<Context>) {
-    const next = { ...ctx, ...delta };
-    // Outside Git there is nothing to be dirty, matching the real prompt.
-    if (!next.branch) for (const k of changes) next[k] = false;
-    // The dirty marker reflects any of the four kinds of change.
-    next.dirty = changes.some((k) => next[k]);
-    setCustom(next);
-    setScene("Custom");
+    setTerm((prev) => {
+      const next = { ...prev.shell.ctx, ...delta };
+      // Outside Git there is nothing to be dirty, matching the real prompt.
+      if (!next.branch) for (const k of changes) next[k] = false;
+      // The dirty marker reflects any of the four kinds of change.
+      next.dirty = changes.some((k) => next[k]);
+      return { ...prev, shell: { ...prev.shell, ctx: next } };
+    });
   }
   const [open, show] = useState(false);
   const [warn, message] = useState("");
@@ -1155,36 +1432,98 @@ function App() {
       ?.focus();
     focusGrip(undefined);
   }, [refocus, t]);
+  const parts = kinds.filter(
+    (k) => k !== "right" || !list.some((x) => x.kind === "right"),
+  );
+  const addPart = (k: Kind) => {
+    const item = part(t, k);
+    insert(item, slot(k));
+    announce(labels[k] + " added");
+  };
+  openFirst.current = () => {
+    const first = list.find((x) => !structural(x.kind));
+    if (first) openPart(first.id, `[data-id="${CSS.escape(first.id)}"] .pick`);
+  };
+  const editing = pop && !example ? list.find((x) => x.id === pop.id) : undefined;
+  const words = describe(view);
   return (
-    <>
-      <header>
-        <nav>
-          <strong className="brand">
-            <link rel="icon" type="image/svg+xml" href={mark} />
-            <img src={mark} alt="" width="38" height="38" />
-            Shellcoat
-          </strong>
-          <div className="row">
-            <a
-              className="icon"
-              href={repo}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Shellcoat on GitHub"
-              title="Shellcoat on GitHub"
-            >
-              <Github />
-            </a>
-            <button onClick={startTour} disabled={touring}>
-              <Compass />
-              Tour
-              {!toured && <i className="new-dot" aria-label="New" />}
-            </button>
-            <SiteTheme />
-            <label className="import">
-              <Upload />
-              Import JSON
-              <input
+    <div className="desk" style={{ "--glow": view.path } as CSSProperties}>
+      <link rel="icon" type="image/svg+xml" href={mark} />
+      <nav className="menubar" aria-label="Shellcoat">
+        <strong className="brand">
+          <img src={mark} alt="" width="22" height="22" />
+          Shellcoat
+        </strong>
+        <Menu
+          label="File"
+          trigger="File"
+          items={[
+            { text: "Copy Zsh", run: copyZsh },
+            {
+              text: "Export…",
+              run: () => {
+                track("export");
+                show(true);
+              },
+            },
+            { text: "Import JSON…", run: () => fileInput.current?.click() },
+            {
+              text: "Reset to defaults",
+              run: () =>
+                replace(migrate(presets.find((p) => p.name === t.name)!)),
+            },
+          ]}
+        />
+        <Menu label="Look" trigger="Look" items={[
+                ...(Object.keys(looks) as Look[]).map((l) => ({
+                  text: looks[l] + " style",
+                  icon: lookOf(t) === l ? <Check /> : undefined,
+                  run: () => set(restyle(t, l)),
+                })),
+                ...([1, 2] as const).map((n) => ({
+                  text: n === 1 ? "One line" : "Two lines",
+                  icon: linesOf(t) === n ? <Check /> : undefined,
+                  run: () => set(lines(t, n)),
+                })),
+              ]} />
+        <Menu
+          label="Help"
+          trigger="Help"
+          items={[
+            { text: "Quick start", run: () => setIntro(true) },
+            { text: "Full tour", run: startTour },
+            { text: "Keyboard shortcuts", run: () => showKeys(true) },
+            {
+              text: "Shellcoat on GitHub",
+              run: () => window.open(repo, "_blank", "noopener,noreferrer"),
+            },
+          ]}
+        />
+        <span className="spacer" />
+        <button
+          className="icon"
+          aria-label="Undo"
+          title="Undo (⌘Z)"
+          disabled={!history.current.past.length}
+          onClick={undo}
+        >
+          <Undo2 />
+        </button>
+        <button
+          className="icon"
+          aria-label="Redo"
+          title="Redo (⇧⌘Z)"
+          disabled={!history.current.future.length}
+          onClick={redo}
+        >
+          <Redo2 />
+        </button>
+        <StarButton stars={stars} />
+        <Clock />
+      </nav>
+      <input
+                ref={fileInput}
+                hidden
                 type="file"
                 accept=".json,application/json"
                 onChange={async (e) => {
@@ -1200,17 +1539,7 @@ function App() {
                     }
                 }}
               />
-            </label>
-            <button
-              className="primary"
-              disabled={!!example}
-              onClick={() => show(true)}
-            >
-              Export theme <ArrowUpRight />
-            </button>
-          </div>
-        </nav>
-      </header>
+
       <main>
         {raw !== null && (
           <aside role="alert">
@@ -1238,29 +1567,38 @@ function App() {
           </p>
         )}
         {warn && <p role="alert">{warn}</p>}
-        <div className="row title">
-          <h1 className="sr-only">Shellcoat prompt studio</h1>
-          <div className="row history">
+        <header className="hero">
+          <h1>
+            Dress your shell.
+            <span className="grad">Type it. Click it. Copy it.</span>
+          </h1>
+          <p className="sub">
+            Build a Zsh prompt by using it. Type into the terminal, click any
+            part of the prompt to style it, then copy code you can read.
+          </p>
+          <div className="cta">
             <button
-              className="icon"
-              aria-label="Undo"
-              title="Undo (⌘Z)"
-              disabled={!history.current.past.length}
-              onClick={undo}
+              className="primary"
+              disabled={!!example}
+              onClick={copyZsh}
             >
-              <Undo2 />
+              {copied ? <Check /> : <Copy />}
+              {copied ? "Copied" : "Copy Zsh"}
             </button>
             <button
-              className="icon"
-              aria-label="Redo"
-              title="Redo (⇧⌘Z)"
-              disabled={!history.current.future.length}
-              onClick={redo}
+              disabled={!!example}
+              onClick={() => {
+                track("export");
+                show(true);
+              }}
             >
-              <Redo2 />
+              Export… <ArrowUpRight />
             </button>
+            <code className="pill">
+              paste into <b>zsh -f</b> to try safely
+            </code>
           </div>
-          <div className="row" data-tour="start">
+          <div className="row start" data-tour="start">
             <span className="eyebrow" id="start-from">
               Start from
             </span>
@@ -1276,7 +1614,7 @@ function App() {
               ))}
             </div>
           </div>
-        </div>
+        </header>
         {example && (
           <aside className="row banner">
             <strong>Previewing {examples[example]}</strong>
@@ -1287,33 +1625,31 @@ function App() {
             </button>
           </aside>
         )}
-        <div className="grid">
-          <div className="sidebar">
-            <section data-tour="order">
-              <div className="row heading">
-                <h2>Prompt order</h2>
-                {!example && (
+        <div className="desktop">
+          <div className="side">
+            <Window
+              title="Prompt"
+              icon={<ListTree />}
+              tour="order"
+              className="w-parts"
+              actions={
+                !example && (
                   <Menu
-                    label="Add component"
+                    label="Add part"
                     trigger={
                       <>
                         <Plus />
                         Add
                       </>
                     }
-                    items={kinds
-                      .filter(
-                        (k) =>
-                          k !== "right" ||
-                          !list.some((c) => c.kind === "right"),
-                      )
-                      .map((k) => ({
-                        text: labels[k],
-                        run: () => insert(part(t, k), slot(k)),
-                      }))}
+                    items={parts.map((k) => ({
+                      text: labels[k],
+                      run: () => addPart(k),
+                    }))}
                   />
-                )}
-              </div>
+                )
+              }
+            >
               {!view.components.length && (
                 <p className="hint">
                   No components yet. Add a symbol to begin.
@@ -1376,7 +1712,12 @@ function App() {
                       className="pick"
                       disabled={!!example}
                       aria-pressed={!example && item.id === c?.id}
-                      onClick={() => select(item.id)}
+                      onClick={() =>
+                        openPart(
+                          item.id,
+                          `[data-id="${CSS.escape(item.id)}"] .pick`,
+                        )
+                      }
                     >
                       <i
                         className={structural(item.kind) ? "mark" : ""}
@@ -1422,17 +1763,41 @@ function App() {
               <span className="sr-only" aria-live="polite">
                 {announcement}
               </span>
-            </section>
-            {!example && (
-              <section data-tour="appearance">
-                <div className="row heading">
-                  <h2>
-                    <Palette />
-                    Appearance
-                  </h2>
+            </Window>
+            <Window title="In plain words" className="w-words">
+              {words.length ? (
+                <p className="words">
+                  Shows {words.join(", ").replace(", and on the right edge:,", " — and on the right edge:")}.
+                </p>
+              ) : (
+                <p className="hint">Nothing yet. Add a part from the dock.</p>
+              )}
+            </Window>
+          </div>
+          <div className="center">
+            <Preview
+              t={view}
+              ctx={ctx}
+              entries={term.entries}
+              exec={exec}
+              restart={() => setTerm(boot())}
+              edit={simulate}
+              segDown={example ? undefined : segDown}
+              segKey={example ? undefined : segKey}
+              drop={example ? undefined : addPart}
+            />
+          </div>
+          {!example && (
+            <div className="side">
+              <Window
+                title="Look"
+                icon={<Palette />}
+                tour="appearance"
+                className="w-look"
+                actions={
                   <button
                     className="quiet"
-                    title={"Reset to " + t.name + " defaults"}
+                    title="Reset to defaults"
                     onClick={() =>
                       replace(migrate(presets.find((p) => p.name === t.name)!))
                     }
@@ -1440,23 +1805,97 @@ function App() {
                     <RotateCcw />
                     Reset
                   </button>
-                </div>
-                <div className="themes">
-                  {presets.map((p) => (
+                }
+              >
+                <p className="eyebrow sub" id="lines-label">
+                  Lines
+                </p>
+                <div
+                  className="themes looks"
+                  role="group"
+                  aria-labelledby="lines-label"
+                >
+                  {([1, 2] as const).map((n) => (
                     <button
-                      key={p.name}
-                      aria-pressed={p.name === t.name}
-                      onClick={() => set(paint(t, p))}
+                      key={n}
+                      aria-pressed={linesOf(t) === n}
+                      onClick={() => set(lines(t, n))}
                     >
                       <span
                         className="mini"
-                        style={{ background: p.background, color: p.path }}
+                        style={{ background: t.background, color: t.path }}
                       >
-                        ~/dev <span style={{ color: p.muted }}>→</span>
+                        <span>
+                          ~/dev
+                          <span style={{ color: t.muted }}>
+                            {n === 1 ? " main →" : " main"}
+                          </span>
+                          {n === 2 && (
+                            <span className="line2" style={{ color: t.muted }}>
+                              {lookOf(t) === "words" ? "❯" : "→"}
+                            </span>
+                          )}
+                        </span>
                       </span>
-                      {p.name}
+                      {n === 1 ? "One line" : "Two lines"}
                     </button>
                   ))}
+                </div>
+                <p className="eyebrow sub" id="look-label">
+                  Style
+                </p>
+                <div
+                  className="themes looks"
+                  role="group"
+                  aria-labelledby="look-label"
+                >
+                  {(Object.keys(looks) as Look[]).map((l) => (
+                    <button
+                      key={l}
+                      aria-pressed={lookOf(t) === l}
+                      onClick={() => set(restyle(t, l))}
+                    >
+                      <span
+                        className="mini"
+                        style={{ background: t.background, color: t.path }}
+                      >
+                        <span>
+                          ~/dev
+                          <span style={{ color: t.muted }}>
+                            {l === "words" ? " on main ❯" : " │ main →"}
+                          </span>
+                        </span>
+                      </span>
+                      {looks[l]}
+                    </button>
+                  ))}
+                </div>
+                <p className="eyebrow sub" id="accent-label">
+                  Accent
+                </p>
+                <div
+                  className="accents"
+                  role="radiogroup"
+                  aria-labelledby="accent-label"
+                >
+                  {accents.map((a) => (
+                    <button
+                      key={a}
+                      role="radio"
+                      aria-checked={t.path.toUpperCase() === a}
+                      aria-label={"Accent " + a}
+                      title={a}
+                      style={{ background: a }}
+                      onClick={() => set(accent(t, a))}
+                    />
+                  ))}
+                </div>
+                <div className="fields">
+                  <Color
+                    label="Custom accent"
+                    value={t.path}
+                    set={(c) => set(accent(t, c), "accent")}
+                  />
                 </div>
                 <details className="terminal">
                   <summary>
@@ -1491,36 +1930,11 @@ function App() {
                     </div>
                   </div>
                 </details>
-              </section>
-            )}
-          </div>
-          <div className="workspace">
-            <Preview
-              t={view}
-              scene={scene}
-              ctx={ctx}
-              set={setScene}
-              edit={simulate}
-              select={example ? undefined : select}
-            />
-            {!example && c && (
-              <Inspector
-                key={c.id}
-                c={c}
-                edit={(delta) =>
-                  update(
-                    list.map((x) => (x === c ? { ...x, ...delta } : x)),
-                    c.id + ":" + Object.keys(delta).join(","),
-                  )
-                }
-                duplicate={() =>
-                  insert({ ...c, id: crypto.randomUUID() }, list.indexOf(c) + 1)
-                }
-                remove={() => remove(c.id)}
-              />
-            )}
-          </div>
+              </Window>
+            </div>
+          )}
         </div>
+        {!example && <Dock kinds={parts} add={addPart} />}
       </main>
       <footer>
         <span>
@@ -1529,14 +1943,98 @@ function App() {
             Priyadharshan
           </a>
         </span>
+        {counting() && (
+          <a
+            className="quiet"
+            href={repo + "#privacy"}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Anonymous visit count · no cookies
+          </a>
+        )}
         <a href={repo} target="_blank" rel="noopener noreferrer">
           <Github />
           Priyadharshan0903/shellcoat
         </a>
       </footer>
+      {nudge && <StarNudge close={closeNudge} />}
+      {editing && (
+        <Popover
+          anchor={pop!.anchor}
+          label={"Settings for " + labels[editing.kind]}
+          close={closePop}
+        >
+          <Inspector
+            key={editing.id}
+            c={editing}
+            edit={(delta) =>
+              update(
+                list.map((x) => (x === editing ? { ...x, ...delta } : x)),
+                editing.id + ":" + Object.keys(delta).join(","),
+              )
+            }
+            duplicate={() =>
+              insert(
+                { ...editing, id: crypto.randomUUID() },
+                list.indexOf(editing) + 1,
+              )
+            }
+            remove={() => {
+              remove(editing.id);
+              closePop();
+            }}
+          />
+        </Popover>
+      )}
+      {keys && <Shortcuts close={() => showKeys(false)} />}
       {open && <Export t={t} close={() => show(false)} />}
       {touring && <Tour steps={steps} close={endTour} />}
-    </>
+      {intro && !touring && (
+        <Tour steps={introSteps} close={endIntro} passive />
+      )}
+    </div>
+  );
+}
+function Shortcuts({ close }: { close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  const rows = [
+    ["⌘Z / Ctrl+Z", "Undo a change to your prompt"],
+    ["⇧⌘Z / Ctrl+Y", "Redo"],
+    ["Return", "Run a command in the terminal"],
+    ["↑ ↓", "Recall earlier commands"],
+    ["Enter on a prompt part", "Open its settings"],
+    ["Alt+← →", "Move a prompt part"],
+    ["↑ ↓ on a Prompt handle", "Move a row"],
+    ["Delete on a Prompt handle", "Remove a row"],
+    ["Esc", "Close settings, menus and tours"],
+  ];
+  return (
+    <dialog ref={ref} aria-labelledby="keys-title" onClose={close}>
+      <div className="row">
+        <h2 id="keys-title">
+          <Keyboard /> Keyboard shortcuts
+        </h2>
+        <button aria-label="Close" onClick={close}>
+          <X />
+        </button>
+      </div>
+      <table className="keys">
+        <tbody>
+          {rows.map(([k, v]) => (
+            <tr key={k}>
+              <th>
+                <kbd>{k}</kbd>
+              </th>
+              <td>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </dialog>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

@@ -23,10 +23,10 @@ export const structural = (k: Kind) => k === "newline" || k === "right";
 export const changes = ["staged", "unstaged", "untracked", "conflicts"] as const;
 export type Change = (typeof changes)[number];
 const quiet: Record<Change, string> = {
-  staged: "Nothing staged",
-  unstaged: "No unstaged edits",
-  untracked: "No untracked files",
-  conflicts: "No conflicts",
+  staged: "Nothing staged · try git add .",
+  unstaged: "No unstaged edits · try vim README.md",
+  untracked: "No untracked files · try touch notes.md",
+  conflicts: "No conflicts · try git merge feature",
 };
 export const kinds = Object.keys(labels) as Kind[];
 export const examples = {
@@ -341,26 +341,26 @@ export function segments(p: Project, ctx: Context) {
         break;
       case "branch":
         value = ctx.branch;
-        if (!value) hidden ||= "Outside Git · try Clean Git";
+        if (!value) hidden ||= "Outside Git · try cd ~/dev/shellcoat";
         break;
       case "dirty":
-        if (!ctx.dirty) hidden ||= "No changes · try Dirty Git";
+        if (!ctx.dirty) hidden ||= "No changes · try touch notes.md";
         break;
       case "staged":
       case "unstaged":
       case "untracked":
       case "conflicts":
         if (!ctx[c.kind])
-          hidden ||= quiet[c.kind] + " · edit Simulated values";
+          hidden ||= quiet[c.kind];
         break;
       case "exit":
         value = String(ctx.status);
-        if (!ctx.status) hidden ||= "Success · try Failure";
+        if (!ctx.status) hidden ||= "Success · try false";
         break;
       case "host":
         // Zsh %m stops at the first dot, so the preview does too.
         value = (ctx.user ?? "") + "@" + (ctx.host ?? "").split(".")[0];
-        if (!ctx.ssh) hidden ||= "Local session · try Remote";
+        if (!ctx.ssh) hidden ||= "Local session · try ssh build-box";
         break;
       case "newline":
         value = "\n";
@@ -371,11 +371,12 @@ export function segments(p: Project, ctx: Context) {
       case "duration":
         if (ctx.duration === undefined || ctx.duration < 0) {
           value = "";
-          hidden ||= "No command ran";
+          hidden ||= "No command ran · press Return on a command";
         } else {
           value = took(ctx.duration);
           if (ctx.duration < c.threshold)
-            hidden ||= "Under " + c.threshold + "s · edit Simulated values";
+            hidden ||=
+              "Under " + c.threshold + "s · try sleep " + (Math.ceil(c.threshold) + 2);
         }
         break;
     }
@@ -415,4 +416,149 @@ export function layout(p: Project, ctx: Context) {
     side: where[i].side,
     hidden: c.hidden || where[i].note,
   }));
+}
+
+/**
+ * Looks change punctuation only: prefix, suffix and symbol text. Order,
+ * visibility, colors, weight, depth and thresholds stay as they are, the
+ * same promise palettes make for colors.
+ */
+export const looks = { plain: "Plain", words: "Words" };
+export type Look = keyof typeof looks;
+type Marks = { prefix: string; suffix: string; text?: string };
+const punctuation: Record<Look, Partial<Record<Kind, Marks>>> = {
+  plain: {
+    host: { prefix: "", suffix: ":" },
+    directory: { prefix: "", suffix: "" },
+    branch: { prefix: " │ ", suffix: "" },
+    dirty: { prefix: "", suffix: "", text: "*" },
+    staged: { prefix: "", suffix: "", text: "+" },
+    unstaged: { prefix: "", suffix: "", text: "!" },
+    untracked: { prefix: "", suffix: "", text: "?" },
+    conflicts: { prefix: "", suffix: "", text: "=" },
+    exit: { prefix: " [", suffix: "]" },
+    duration: { prefix: " ", suffix: "" },
+    symbol: { prefix: " ", suffix: " ", text: "→" },
+  },
+  words: {
+    host: { prefix: "", suffix: " in " },
+    directory: { prefix: "", suffix: "" },
+    branch: { prefix: " on ", suffix: "" },
+    dirty: { prefix: " ", suffix: "", text: "*" },
+    staged: { prefix: "", suffix: "", text: "+" },
+    unstaged: { prefix: "", suffix: "", text: "!" },
+    untracked: { prefix: "", suffix: "", text: "?" },
+    conflicts: { prefix: "", suffix: "", text: "=" },
+    exit: { prefix: " ✗ ", suffix: "" },
+    duration: { prefix: " took ", suffix: "" },
+    symbol: { prefix: " ", suffix: " ", text: "❯" },
+  },
+};
+export function restyle(p: Project, look: Look): Project {
+  const marks = punctuation[look];
+  return {
+    ...p,
+    components: p.components.map((c, i) => {
+      const m = marks[c.kind];
+      if (!m) return c;
+      const next = { ...c, prefix: m.prefix, suffix: m.suffix };
+      if (m.text !== undefined) next.text = m.text;
+      // Change markers right after the branch get one space in Words.
+      if (look === "words" && changes.includes(c.kind as Change)) {
+        const before = p.components
+          .slice(0, i)
+          .filter((x) => x.enabled)
+          .at(-1)?.kind;
+        if (before === "branch") next.prefix = " ";
+      }
+      // At the start of a line or of the right side, drop leading spaces.
+      const before = p.components
+        .slice(0, i)
+        .filter((x) => x.enabled)
+        .at(-1)?.kind;
+      if (!before || before === "newline" || before === "right")
+        next.prefix = next.prefix.trimStart();
+      return next;
+    }),
+  };
+}
+/** The look the draft currently matches exactly, if any. */
+export function lookOf(p: Project): Look | undefined {
+  return (Object.keys(looks) as Look[]).find((l) => {
+    const styled = restyle(p, l).components;
+    return p.components.every(
+      (c, i) =>
+        c.prefix === styled[i].prefix &&
+        c.suffix === styled[i].suffix &&
+        c.text === styled[i].text,
+    );
+  });
+}
+
+/**
+ * One line or two. Two lines puts a New line before the last prompt symbol
+ * on the left, so the path sits above and you type after the symbol below.
+ * Nothing else changes.
+ */
+export function lines(p: Project, n: 1 | 2): Project {
+  const where = place(p.components);
+  let comps = p.components.filter(
+    (c, i) => !(c.kind === "newline" && where[i].side === "left"),
+  );
+  if (n === 1)
+    return {
+      ...p,
+      components: comps.map((c, i) =>
+        c.kind === "symbol" && i > 0 && c.prefix === ""
+          ? { ...c, prefix: " " }
+          : c,
+      ),
+    };
+  const side = place(comps);
+  let at = -1;
+  comps.forEach((c, i) => {
+    if (c.kind === "symbol" && c.enabled && side[i].side === "left") at = i;
+  });
+  const br = part(p, "newline");
+  if (at < 0) {
+    // No symbol yet: add one on the new line, before any right side.
+    const cut = comps.findIndex((c) => c.kind === "right" && c.enabled);
+    const end = cut < 0 ? comps.length : cut;
+    const symbol = { ...part(p, "symbol"), prefix: "", suffix: " " };
+    comps = [...comps.slice(0, end), br, symbol, ...comps.slice(end)];
+  } else {
+    const symbol = { ...comps[at], prefix: comps[at].prefix.trimStart() };
+    comps = [...comps.slice(0, at), br, symbol, ...comps.slice(at + 1)];
+  }
+  return { ...p, components: comps };
+}
+export function linesOf(p: Project): 1 | 2 {
+  const where = place(p.components);
+  return p.components.some(
+    (c, i) => c.kind === "newline" && c.enabled && where[i].side === "left",
+  )
+    ? 2
+    : 1;
+}
+
+/** Accent colours for the path, the part people look at most. */
+export const accents = [
+  "#9FF5FF",
+  "#8AB4FF",
+  "#C3A6FF",
+  "#FF9AB8",
+  "#FF9795",
+  "#FFB37A",
+  "#FFE1A3",
+  "#BDFFD5",
+  "#F4F3EE",
+];
+export function accent(p: Project, color: string): Project {
+  return {
+    ...p,
+    path: color,
+    components: p.components.map((c) =>
+      c.kind === "directory" ? { ...c, color } : c,
+    ),
+  };
 }

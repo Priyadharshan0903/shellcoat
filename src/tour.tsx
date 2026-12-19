@@ -10,6 +10,8 @@ export type Step = {
   fresh?: boolean;
   /** Runs before the step is measured, e.g. to switch the preview scenario. */
   enter?: () => void;
+  /** Passive tours only: move on by themselves once this returns true. */
+  until?: () => boolean;
 };
 
 const gap = 12;
@@ -19,7 +21,19 @@ const pad = 6;
  * A guided walkthrough: dims the page, outlines one element at a time and
  * explains it in a small dialog. Esc closes; ← and → move between steps.
  */
-export function Tour({ steps, close }: { steps: Step[]; close: () => void }) {
+export function Tour({
+  steps,
+  close,
+  passive = false,
+}: {
+  steps: Step[];
+  close: () => void;
+  /**
+   * Passive tours sit under the menu bar without dimming the page, taking
+   * focus or capturing arrow keys, so people can follow along by doing.
+   */
+  passive?: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
   const [rect, setRect] = useState<DOMRect>();
@@ -32,9 +46,15 @@ export function Tour({ steps, close }: { steps: Step[]; close: () => void }) {
     steps[index].enter?.();
   }, [index, steps]);
   useLayoutEffect(() => {
-    let frame = 0;
+    let frame = 0,
+      tries = 0;
     function measure() {
       const el = document.querySelector(step.target);
+      // Give state changes from enter() a few frames before skipping.
+      if (!el && tries++ < 12) {
+        frame = requestAnimationFrame(measure);
+        return;
+      }
       if (!el) {
         const to = index + dir;
         if (to >= 0 && to < steps.length) setIndex(to);
@@ -46,9 +66,13 @@ export function Tour({ steps, close }: { steps: Step[]; close: () => void }) {
     // Wait two frames so state changes from enter() have rendered.
     frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        document
-          .querySelector(step.target)
-          ?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+        if (!passive)
+          document
+            .querySelector(step.target)
+            ?.scrollIntoView({
+              block: "center",
+              behavior: "instant" as ScrollBehavior,
+            });
         measure();
       });
     });
@@ -68,12 +92,25 @@ export function Tour({ steps, close }: { steps: Step[]; close: () => void }) {
   // Focus the primary button once the card is visible for this step.
   const shown = !!rect;
   useEffect(() => {
-    if (shown) next.current?.focus({ preventScroll: true });
-  }, [shown, index]);
+    if (shown && !passive) next.current?.focus({ preventScroll: true });
+  }, [shown, index, passive]);
+  // Passive steps advance on their own once the person has done the thing.
+  useEffect(() => {
+    const until = steps[index].until;
+    if (!passive || !until) return;
+    const timer = setInterval(() => {
+      if (until()) goRef.current(1);
+    }, 300);
+    return () => clearInterval(timer);
+  }, [index, steps, passive]);
   // Keys work wherever focus is while the tour is open.
   const goRef = useRef<(by: number) => void>(() => {});
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (passive) {
+        if (e.key === "Escape") close();
+        return;
+      }
       if (e.key === "Escape") close();
       else if (e.key === "ArrowRight") goRef.current(1);
       else if (e.key === "ArrowLeft") goRef.current(-1);
@@ -82,7 +119,7 @@ export function Tour({ steps, close }: { steps: Step[]; close: () => void }) {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [close]);
+  }, [close, passive]);
 
   function go(by: number) {
     const to = index + by;
@@ -98,7 +135,11 @@ export function Tour({ steps, close }: { steps: Step[]; close: () => void }) {
   const height = card.current?.offsetHeight ?? 180;
   let top = 0,
     left = 16;
-  if (rect) {
+  if (rect && passive) {
+    // Centred under the menu bar, like a system notice.
+    top = 52;
+    left = Math.max(16, (innerWidth - width) / 2);
+  } else if (rect) {
     top = rect.bottom + pad + gap;
     if (top + height > innerHeight - 8) top = rect.top - pad - gap - height;
     if (top < 8) top = innerHeight - height - 16;
@@ -107,9 +148,9 @@ export function Tour({ steps, close }: { steps: Step[]; close: () => void }) {
 
   return (
     <div
-      className="tour"
+      className={passive ? "tour passive" : "tour"}
       onKeyDown={(e) => {
-        if (e.key === "Tab") {
+        if (e.key === "Tab" && !passive) {
           // Keep focus inside the card while the tour is open.
           const items = Array.from(
             card.current?.querySelectorAll<HTMLElement>("button") ?? [],
@@ -134,8 +175,8 @@ export function Tour({ steps, close }: { steps: Step[]; close: () => void }) {
       <div
         ref={card}
         className="tour-card"
-        role="dialog"
-        aria-modal="true"
+        role={passive ? "region" : "dialog"}
+        aria-modal={passive ? undefined : true}
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
         style={{ top, left, width, visibility: rect ? "visible" : "hidden" }}

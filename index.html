@@ -1,17 +1,35 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="UTF-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>Shellcoat — Prompt studio</title>
-  <script>
-    // Apply the saved site preference before the first paint.
-    try {
-      const mode = localStorage.getItem("shellcoat.siteTheme");
-      if (mode === "light" || mode === "dark")
-        document.documentElement.style.colorScheme = mode;
-    } catch {}
-  </script>
-  <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Shellcoat — Dress your shell</title>
+    <meta
+      name="description"
+      content="Build a Zsh prompt by using it: type into a pretend terminal, click any part of the prompt to style it, and copy Zsh you can read. Runs in your browser."
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0c0c0f" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Shellcoat" />
+    <meta property="og:title" content="Shellcoat — Dress your shell" />
+    <meta
+      property="og:description"
+      content="Type it. Click it. Copy it. A Zsh prompt editor you use like a terminal."
+    />
+    <meta property="og:url" content="https://priyadharshan0903.github.io/shellcoat/" />
+    <meta
+      property="og:image"
+      content="https://raw.githubusercontent.com/Priyadharshan0903/shellcoat/master/docs/images/desktop.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      Shellcoat needs JavaScript. The source is at
+      https://github.com/Priyadharshan0903/shellcoat
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

@@ -29,6 +29,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # Optional: anonymous visit counts. Set the repository variable
+          # GOATCOUNTER_CODE to your GoatCounter code; empty means no counting.
+          VITE_GOATCOUNTER: ${{ vars.GOATCOUNTER_CODE }}
       - name: Stage the standalone app for any Pages base path
         run: |
           mkdir -p "$RUNNER_TEMP/site"
