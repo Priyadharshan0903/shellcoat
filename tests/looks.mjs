@@ -11,10 +11,10 @@ import {
   paint,
   restyle,
   lookOf,
-} from "../src/project.ts";
-import { generate } from "../src/generate.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
-import Ember from "../themes/Ember.json" with { type: "json" };
+} from "../src/lib/project.ts";
+import { generate } from "../src/lib/generate.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
+import Ember from "../src/themes/Ember.json" with { type: "json" };
 
 const env = {
   ...process.env,

@@ -1,0 +1,256 @@
+/* ───────────── Desktop (living terminal redesign) ───────────── */
+.desk {
+  --glass: #17171bcc;
+  --win: #16161a;
+  --win-line: #2a2a31;
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      60% 45% at 50% 38%,
+      color-mix(in srgb, var(--glow, #9ff5ff) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(40% 35% at 85% 10%, #7c5cff22, transparent 70%),
+    radial-gradient(35% 30% at 10% 90%, #ff7a5c18, transparent 70%),
+    linear-gradient(#ffffff08 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px) 0 0 / 44px 44px,
+    #0c0c0f;
+}
+.desk > main {
+  width: min(1320px, calc(100% - 32px));
+  padding-bottom: 24px;
+}
+.desk footer {
+  padding-bottom: 32px;
+}
+
+/* Menu bar */
+.menubar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  height: 38px;
+  padding: 0 14px;
+  justify-content: start;
+  gap: 2px;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid #ffffff12;
+  font-size: 13px;
+}
+.menubar .brand {
+  font-size: 13.5px;
+  letter-spacing: -0.1px;
+  margin-right: 10px;
+  gap: 7px;
+}
+.menubar .brand img {
+  width: 18px;
+  height: 18px;
+}
+.menubar .spacer {
+  flex: 1;
+}
+.menubar .picker .action,
+.menubar > button,
+.menubar > a {
+  font: 500 13px system-ui, sans-serif;
+  color: var(--text);
+  padding: 4px 9px;
+}
+.menubar .icon {
+  padding: 5px;
+}
+/* Hero */
+.hero {
+  text-align: center;
+  padding: 26px 0 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.hero h1 {
+  font-size: clamp(28px, 3.4vw, 42px);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.25em;
+}
+.hero .grad {
+  background: linear-gradient(
+    92deg,
+    var(--glow, #9ff5ff),
+    #b69cff 48%,
+    #ff9a8b
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero .sub,
+.hero .tip {
+  max-width: 760px;
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.cta button {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--win-line);
+  font-size: 14.5px;
+}
+.cta .primary {
+  border-color: transparent;
+  box-shadow: 0 8px 30px -8px color-mix(in srgb, var(--glow) 55%, transparent);
+}
+.hero .start {
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Windows */
+.desktop {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr) 290px;
+  gap: 18px;
+  align-items: start;
+}
+.side {
+  display: grid;
+  gap: 16px;
+}
+.window {
+  background: var(--win);
+  border: 1px solid var(--win-line);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px -28px #000c;
+  overflow: hidden;
+}
+.win-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--win-line);
+  background: #ffffff05;
+}
+.win-bar h2 {
+  font-size: 12.5px;
+  font-weight: 600;
+  margin: 0;
+  flex: 1;
+  color: var(--muted);
+  gap: 6px;
+}
+.win-bar h2 svg {
+  width: 14px;
+  height: 14px;
+}
+.win-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.win-actions .icon {
+  padding: 4px;
+}
+.win-actions .quiet,
+.win-actions .action {
+  font-size: 12px;
+  padding: 3px 7px;
+}
+.win-body {
+  padding: 10px 12px 14px;
+}
+.w-parts li {
+  background: transparent;
+}
+.words {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* The terminal is the centre window. */
+.center .preview {
+  gap: 12px;
+}
+.center .stage {
+  background: none;
+  padding: 0;
+}
+.center .screen {
+  min-height: 420px;
+  border: 1px solid #ffffff14;
+  box-shadow:
+    0 40px 80px -30px #000,
+    0 0 0 1px #00000060,
+    0 0 120px -40px color-mix(in srgb, var(--glow) 60%, transparent);
+  transition: box-shadow 0.2s;
+}
+.center .term-body {
+  max-height: 460px;
+}
+.screen.over {
+  box-shadow:
+    0 0 0 2px var(--glow),
+    0 40px 80px -30px #000;
+}
+.bar {
+  display: flex;
+  align-items: center;
+}
+.bar-title {
+  flex: 1;
+  text-align: center;
+}
+.bar-actions {
+  display: flex;
+  gap: 2px;
+}
+.bar-actions .icon,
+.bar-actions .action {
+  color: inherit;
+  opacity: 0.75;
+  padding: 3px 5px;
+  font-size: 12px;
+}
+.bar-actions .icon:hover {
+  opacity: 1;
+  background: #ffffff14;
+}
+.seg.live {
+  cursor: grab;
+  outline: none;
+}
+.seg.live:hover .ink:not(:empty),
+.seg.live:focus-visible .ink:not(:empty) {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  background: #ffffff0d;
+  box-shadow: 0 0 0 2px #ffffff0d;
+}
+.center .try,
+.center .caption,
+.center .simulate {
+  padding: 0;
+}
+.center .simulate {
+  margin-top: 0;
+}

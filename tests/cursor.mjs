@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { create, cursorShapes, migrate, parse } from "../src/project.ts";
-import { generate } from "../src/generate.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+import { create, cursorShapes, migrate, parse } from "../src/lib/project.ts";
+import { generate } from "../src/lib/generate.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 const draft = () => create(migrate(Glacier), "everyday");
 const lines = (p) => generate(p).Ghostty.split("\n").filter((l) => /cursor/.test(l));

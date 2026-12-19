@@ -1,0 +1,119 @@
+/* Prompt window: one compact line per part. */
+.w-parts li {
+  grid-template-columns: auto minmax(max-content, 1fr) minmax(0, auto) auto;
+  padding: 1px 2px;
+  margin-bottom: 1px;
+}
+.w-parts li:not(:has(.grip)) {
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto);
+}
+.w-parts .row-remove {
+  grid-column: -2;
+}
+.w-parts .pick {
+  font-size: 13.5px;
+  padding-block: 5px;
+}
+.w-parts .pick svg {
+  width: 12px;
+  height: 12px;
+  margin-inline: -1px;
+}
+.w-parts li[data-hidden] .pick {
+  color: var(--muted);
+}
+.w-parts li[data-hidden] i {
+  opacity: 0.45;
+}
+.w-parts small {
+  padding-bottom: 4px;
+}
+.reveal {
+  min-width: 0;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font: 11px Menlo, monospace;
+  color: var(--muted);
+}
+.reveal svg {
+  width: 9px;
+  height: 9px;
+  flex: none;
+}
+.reveal span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reveal:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+/* Left and right read as two sections of the same list. */
+.w-parts .side-label {
+  margin: 0 6px 4px;
+}
+.w-parts li[data-divider] {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top-color: var(--line);
+  border-radius: 0;
+}
+.w-parts li[data-divider] .pick {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+@media (hover: none) {
+  .reveal,
+  .w-parts .pick {
+    min-height: 34px;
+  }
+}
+
+.runtime-badge {
+  font: 600 13px/20px Menlo, monospace;
+  color: var(--text);
+  letter-spacing: -0.04em;
+}
+
+.project-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  background: var(--win);
+  border: 1px solid var(--win-line);
+  border-radius: var(--r-lg);
+}
+.project-switcher .eyebrow {
+  margin: 4px 8px;
+}
+.project-switcher button {
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.project-switcher button[aria-pressed="true"] {
+  background: #ffffff12;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px #ffffff12;
+}
+.project-switcher i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+@media (max-width: 520px) {
+  .project-switcher .eyebrow {
+    flex-basis: 100%;
+  }
+  .project-switcher button {
+    flex: auto;
+    padding-inline: 5px;
+    gap: 5px;
+  }
+}

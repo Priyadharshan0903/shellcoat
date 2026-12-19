@@ -1,0 +1,71 @@
+/* Edit with AI: the message, with its send buttons attached. */
+.ask .lead {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+}
+.composer {
+  border: 1px solid color-mix(in srgb, var(--glow) 38%, var(--win-line));
+  border-radius: 12px;
+  background: #0d0d10;
+}
+.composer > p {
+  margin: 0;
+  padding: 14px 16px 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.composer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+}
+.composer-bar > * {
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.composer-bar > button {
+  margin-right: auto;
+}
+.composer + .hint {
+  margin: 10px 0 0;
+}
+.terminal-surface {
+  display: block;
+}
+.commands {
+  overflow: hidden;
+  border: 1px solid var(--win-line);
+  border-radius: 10px;
+}
+.commands button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 16px;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: 0;
+  color: inherit;
+  font: 13px Menlo, monospace;
+  text-align: left;
+}
+.commands button + button {
+  border-top: 1px solid #ffffff14;
+}
+.commands button:hover {
+  background: #ffffff0f;
+}
+.commands code {
+  overflow: hidden;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

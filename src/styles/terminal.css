@@ -1,0 +1,77 @@
+/* Preview prompt lines: right side pinned to the edge of the last line. */
+.entry {
+  margin: 0 0 14px;
+}
+.pline {
+  display: flex;
+  align-items: flex-end;
+  gap: 2ch;
+}
+.pl {
+  flex: 1;
+  min-width: 0;
+}
+.pr {
+  flex: none;
+  white-space: pre;
+}
+li i.mark {
+  background: none;
+  box-shadow: none;
+  border: 1.5px dashed var(--icon);
+}
+
+/* Live terminal */
+.term-body .entry {
+  margin: 0 0 4px;
+}
+.term-body {
+  max-height: 380px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  /* Room for a part's outline, which scrolling would cut off. */
+  margin: -4px -6px 0;
+  padding: 4px 6px;
+}
+.term-input {
+  font: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  max-width: 100%;
+  min-width: 2ch;
+  caret-color: currentColor;
+  vertical-align: baseline;
+}
+.screen {
+  cursor: text;
+}
+.seg .ink {
+  border-radius: 2px;
+}
+.seg:hover .ink:not(:empty) {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.try .eyebrow {
+  margin-right: 2px;
+}
+.try button {
+  font: 12.5px Menlo, monospace;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+}
+.try button:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}

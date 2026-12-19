@@ -11,9 +11,9 @@ import {
   restyle,
   lookOf,
   parse,
-} from "../src/project.ts";
-import { generate } from "../src/generate.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+} from "../src/lib/project.ts";
+import { generate } from "../src/lib/generate.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 const kinds = (p) => p.components.map((c) => c.kind);
 const everyday = () => create(migrate(Glacier), "everyday");

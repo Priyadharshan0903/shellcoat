@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { create, hint, kinds, layout, migrate, structural } from "../src/project.ts";
-import { run, start } from "../src/shell.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+import { create, hint, kinds, layout, migrate, structural } from "../src/lib/project.ts";
+import { run, start } from "../src/lib/shell.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 test("following the hints shows every hidden part", () => {
   const p = create(migrate(Glacier), kinds.filter((k) => !structural(k)));

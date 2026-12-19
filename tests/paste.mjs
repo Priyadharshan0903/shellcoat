@@ -4,9 +4,9 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { generate, install } from "../src/generate.ts";
-import { create, kinds, migrate, part } from "../src/project.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+import { generate, install } from "../src/lib/generate.ts";
+import { create, kinds, migrate, part } from "../src/lib/project.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 // People paste the code into an open terminal. An interactive Zsh handles
 // input differently from a file: by default "#" is a command, not a comment.

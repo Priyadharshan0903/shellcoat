@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { agents, chatLink, chats, invite, startCommand } from "../src/invite.ts";
-import { llms } from "../src/guide.ts";
-import { moods } from "../src/choose.ts";
-import { readLink, site } from "../src/link.ts";
-import { create, migrate } from "../src/project.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+import { agents, chatLink, chats, invite, startCommand } from "../src/lib/invite.ts";
+import { llms } from "../src/lib/guide.ts";
+import { moods } from "../src/lib/choose.ts";
+import { readLink, site } from "../src/lib/link.ts";
+import { create, migrate } from "../src/lib/project.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 const bases = [undefined, "http://localhost:5173/", "http://localhost:5173/it's $(touch pwned) `x`/"];
 

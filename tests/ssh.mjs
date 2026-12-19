@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir, userInfo, hostname } from "node:os";
-import { create, migrate, part, segments } from "../src/project.ts";
-import { generate } from "../src/generate.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+import { create, migrate, part, segments } from "../src/lib/project.ts";
+import { generate } from "../src/lib/generate.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 const ssh = ["SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"];
 // Start from an environment with no SSH variables, whatever the test runner has.

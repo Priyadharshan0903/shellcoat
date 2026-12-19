@@ -17,16 +17,19 @@ Tests never touch your own shell setup: they use `zsh -f`, temporary folders and
 
 ## Where things live
 
-| Path | What it does |
+| Path | What goes there |
 | --- | --- |
-| `src/project.ts` | The prompt model, validation, layout, looks and line choices |
-| `src/generate.ts` | Zsh, Ghostty and JSON output |
-| `src/shell.ts` | The pretend terminal (no real commands run) |
-| `src/main.tsx` | The page: menu bar, terminal, windows, dock |
-| `src/desktop.tsx` | Windows, settings popover, dock, plain-words summary |
-| `src/tour.tsx` | Quick start and full tour |
-| `src/community.tsx` | Star button, star prompt and optional visit counting |
-| `docs/` | Product notes, plans and README images |
+| `src/App.tsx` | Puts the page together. Keep details in components and hooks |
+| `src/components/` | React components, one per file, grouped by area of the page |
+| `src/components/ui/` | Controls that know nothing about prompts, such as the modal and menus |
+| `src/hooks/` | State and browser behavior used by the page |
+| `src/lib/` | Logic with no React. The tests import these files directly |
+| `src/styles/` | Stylesheets. `index.css` sets the order, and later files override earlier ones |
+| `scripts/` | Build steps that run in Node |
+| `tests/` | Node tests that run generated Zsh in disposable shells |
+| `docs/` | User guide, product notes, plans and README images |
+
+Name components and their files in `PascalCase`, hooks `useSomething.ts`, and everything else in `camelCase`.
 
 ## Ground rules
 

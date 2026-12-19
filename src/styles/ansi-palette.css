@@ -1,0 +1,53 @@
+/* Keep the output beside the longer Look panel while editing colors. */
+@media (min-width: 1081px) and (min-height: 650px) {
+  .desktop:has(.w-look .terminal[open]) .center {
+    position: sticky;
+    top: 52px;
+  }
+}
+
+/* Numbered swatches match the indices in the Ghostty export. */
+.ansi {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.ansi .quiet {
+  font-size: 12px;
+  padding: 4px 6px;
+}
+.ansi .hint {
+  margin: 4px 0 12px;
+  line-height: 1.45;
+}
+.ansi-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  margin: 6px 0 12px;
+}
+.ansi-chip {
+  width: 100%;
+  padding: 0;
+  border-radius: var(--r-sm);
+}
+.ansi-chip span {
+  width: 100%;
+  font: 600 11px/32px Menlo, monospace;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffffff20;
+}
+.ansi-chip:hover {
+  outline: 1px solid var(--text);
+  outline-offset: 1px;
+}
+.ansi-name {
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.ansi-preview {
+  width: 100%;
+  border: 1px solid var(--line);
+  color: var(--text);
+}

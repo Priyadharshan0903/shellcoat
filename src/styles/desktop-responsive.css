@@ -1,0 +1,83 @@
+/* Footer on the desktop */
+.desk footer {
+  border-top-color: #ffffff10;
+  margin-top: 40px;
+}
+
+/* Keyboard shortcuts */
+kbd {
+  font: 12px Menlo, monospace;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+
+/* Passive intro card: no dimming, page stays usable. */
+.tour.passive {
+  pointer-events: none;
+}
+.tour.passive .tour-card {
+  pointer-events: auto;
+  background: #1b1b21f2;
+  backdrop-filter: blur(16px);
+}
+.tour.passive .spotlight {
+  box-shadow: 0 0 0 2px var(--glow, var(--accent));
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--glow, #fff) 35%, transparent);
+  }
+}
+
+/* Tablet: terminal first, windows side by side below. */
+@media (max-width: 1080px) {
+  .desktop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desktop .center {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+/* Phone: one column, settings as a bottom sheet. */
+@media (max-width: 700px) {
+  .desktop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .menubar > a {
+    display: none;
+  }
+  .menubar {
+    padding: 0 6px;
+  }
+  .hero {
+    padding: 22px 0 16px;
+  }
+  .center .screen {
+    min-height: 300px;
+  }
+  .term-field,
+  .term-input {
+    font-size: 16px;
+  }
+  .popover {
+    top: auto !important;
+    left: 0 !important;
+    bottom: 0;
+    width: 100%;
+    max-height: 75vh;
+    border-radius: 16px 16px 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popover,
+  .tour.passive .spotlight {
+    animation: none;
+  }
+  .center .screen {
+    transition: none;
+  }
+}

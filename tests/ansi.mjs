@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ansiNames, defaultAnsi, swatchInk } from "../src/ansi.ts";
-import { generate } from "../src/generate.ts";
-import { accent, create, parse, restore, restyle } from "../src/project.ts";
-import { outputStyle, run, start, REPO } from "../src/shell.ts";
+import { ansiNames, defaultAnsi, swatchInk } from "../src/lib/ansi.ts";
+import { generate } from "../src/lib/generate.ts";
+import { accent, create, parse, restore, restyle } from "../src/lib/project.ts";
+import { outputStyle, run, start, REPO } from "../src/lib/shell.ts";
 
 const draft = (name = "Glacier") =>
   restore(null, readFileSync("tests/fixtures/" + name + ".json", "utf8"));

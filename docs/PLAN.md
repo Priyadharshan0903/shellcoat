@@ -31,7 +31,7 @@ Deliver this first as one working flow. Preserve the existing Zsh, Ghostty and J
 
 ### Original design sketch
 
-This sketch records the original proposal. For importable v2 data use Export theme → JSON. The implemented schema in src/project.ts keeps palette fields at the top level and stores styles, depth and punctuation directly on each component. Visibility rules follow the component kind and enabled flag.
+This sketch records the original proposal. For importable v2 data use Export theme → JSON. The implemented schema in src/lib/project.ts keeps palette fields at the top level and stores styles, depth and punctuation directly on each component. Visibility rules follow the component kind and enabled flag.
 
 ```json
 {
@@ -79,7 +79,7 @@ Done and tested:
 - The visible "Prompt studio" heading was removed (kept for screen readers); Start from leads the page.
 - **SSH**: a User & host component renders `%n@%m` only when `SSH_CONNECTION`, `SSH_CLIENT` or `SSH_TTY` is set, checked once per prompt and emitted only when enabled. Real names are filled in by Zsh at runtime; exports contain none. The preview trims the host at the first dot like `%m`. A Remote scenario shows the same checkout locally, then over SSH, and Simulated values adds an SSH toggle with fictional User and Host. The Remote work example (host, directory, branch, dirty, exit, symbol) is published now that its behavior exists. Tests (tests/ssh.mjs) run Zsh with each SSH variable set and with none, and check the example exports no names.
 
-- **New line and Right side**: New line is a component that breaks the prompt; Right side is a divider row, and everything below it goes to RPROMPT. One `place()` rule in src/project.ts decides each part's side for the preview, the list and the generator: only the first enabled Right side counts, New line on the right is ignored, and both cases show a reason in the list. The generator only writes RPROMPT when a Right side is enabled, so a user's own RPROMPT is otherwise untouched. The preview pins the right side to the edge of the prompt's last line, as Zsh draws it. The Long builds example (directory, branch, dirty, New line, symbol | exit, duration) is published. Tests (tests/layout.mjs) expand PROMPT and RPROMPT in `zsh -f` for two-line prompts, a disabled divider, a stray New line, a second divider and an empty right side; a manual interactive check under `script` showed `✗ 1 3.3s` on the right after a failed slow command.
+- **New line and Right side**: New line is a component that breaks the prompt; Right side is a divider row, and everything below it goes to RPROMPT. One `place()` rule in src/lib/project.ts decides each part's side for the preview, the list and the generator: only the first enabled Right side counts, New line on the right is ignored, and both cases show a reason in the list. The generator only writes RPROMPT when a Right side is enabled, so a user's own RPROMPT is otherwise untouched. The preview pins the right side to the edge of the prompt's last line, as Zsh draws it. The Long builds example (directory, branch, dirty, New line, symbol | exit, duration) is published. Tests (tests/layout.mjs) expand PROMPT and RPROMPT in `zsh -f` for two-line prompts, a disabled divider, a stray New line, a second divider and an empty right side; a manual interactive check under `script` showed `✗ 1 3.3s` on the right after a failed slow command.
 - Prompt order rows have their own remove button, Delete key and Undo, and dragging lifts the row with a drop outline.
 
 - **Undo and redo** for every draft change (100 steps in memory) with header buttons and ⌘Z / ⇧⌘Z (Ctrl+Z / Ctrl+Y). Edits that share a key merge into one step: typing in one field, one color slider, one drag (however slow), repeated arrow moves of one row. Text fields keep native undo. Apply, import and reset are ordinary steps, replacing the old single "Undo replacement"; the inline "Removed · Undo" uses the same history and disappears after any other edit. Checked in Chrome with real keyboard and mouse input.
@@ -127,7 +127,7 @@ Edit with AI starts a chat in Claude or ChatGPT, or copies a command for Claude 
 
 ### Preview panel · implemented
 
-Previewing an example, link or AI reply replaces Copy Zsh with Use this design and Keep mine, adds a Preview / Yours switch to the terminal and shows What changes in place of Look. People without a design of their own see what the design contains instead. `compare()` in `src/changes.ts` supplies the list and colors.
+Previewing an example, link or AI reply replaces Copy Zsh with Use this design and Keep mine, adds a Preview / Yours switch to the terminal and shows What changes in place of Look. People without a design of their own see what the design contains instead. `compare()` in `src/lib/changes.ts` supplies the list and colors.
 
 ### AI opens a design by link · implemented
 
@@ -148,6 +148,10 @@ The default page went from 91 to 65 controls without removing a prompt feature. 
 The Look window edits slots 0–15 with the existing color mixer. The terminal stores simulated output as styled spans so edits also recolor scrollback. Run `colors`, `ls`, `git status`, `git diff` or the sample test commands. The Ghostty export includes all 16 entries. The Zsh export is unchanged.
 
 `tests/ansi.mjs` covers migration, invalid imports, JSON round trips, slot order, recoloring and prompt independence. In the offline build in Dia, changing slot 1, resetting, undoing and reloading preserved the edited value in the Ghostty export. Still to verify on a machine with Ghostty installed is a native configuration check and a comparison with actual indexed output.
+
+### React folder structure · implemented
+
+The page was split from one 2,551-line `src/main.tsx` into `App.tsx`, `components/`, `hooks/`, `context/`, `lib/` and `styles/`. It should look and behave as before. The README shows the layout and CONTRIBUTING.md says what goes where.
 
 ## Next session
 

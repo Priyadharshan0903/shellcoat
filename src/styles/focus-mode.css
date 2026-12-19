@@ -1,0 +1,20 @@
+/* Keep terminal state mounted when switching between desktop and focus mode. */
+.focused .hero > :is(h1, .sub, .start),
+.focused .desktop > .side,
+.focused .dock {
+  display: none;
+}
+.focused .hero {
+  padding: 18px 0;
+}
+.focused .desktop {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.focused .center .screen {
+  min-height: clamp(260px, 56dvh, 720px);
+}
+.focused .center .term-body {
+  max-height: clamp(180px, 56dvh - 90px, 630px);
+}

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { restore, parse, paint, create } from "../src/project.ts";
-import { generate } from "../src/generate.ts";
+import { restore, parse, paint, create } from "../src/lib/project.ts";
+import { generate } from "../src/lib/generate.ts";
 const fixture = (name) =>
   readFileSync("tests/fixtures/" + name + ".json", "utf8");
 for (const name of ["Glacier", "Matcha", "Ember", "custom"])
@@ -56,7 +56,7 @@ test("palette preserves structure and behavior", () => {
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { segments, part } from "../src/project.ts";
+import { segments, part } from "../src/lib/project.ts";
 
 function compare(p, cwd, branch = "", dirty = false) {
   const out = execFileSync("zsh", ["-f"], {

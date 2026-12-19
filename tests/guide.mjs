@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { llms, samples, schema } from "../src/guide.ts";
-import { readLink, settings, site } from "../src/link.ts";
-import { cursorRules, designRules, partRules } from "../src/ai.ts";
-import { create, kinds, linesOf, migrate } from "../src/project.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+import { llms, samples, schema } from "../src/lib/guide.ts";
+import { readLink, settings, site } from "../src/lib/link.ts";
+import { cursorRules, designRules, partRules } from "../src/lib/ai.ts";
+import { create, kinds, linesOf, migrate } from "../src/lib/project.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 const t = create(migrate(Glacier), "everyday");
 

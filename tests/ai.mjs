@@ -4,11 +4,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readReply } from "../src/ai.ts";
-import { brief } from "../src/brief.ts";
-import { create, kinds, migrate, valid } from "../src/project.ts";
-import { generate } from "../src/generate.ts";
-import Glacier from "../themes/Glacier.json" with { type: "json" };
+import { readReply } from "../src/lib/ai.ts";
+import { brief } from "../src/lib/brief.ts";
+import { create, kinds, migrate, valid } from "../src/lib/project.ts";
+import { generate } from "../src/lib/generate.ts";
+import Glacier from "../src/themes/Glacier.json" with { type: "json" };
 
 const draft = () => create(migrate(Glacier), "everyday");
 const fence = (v) => "```json\n" + JSON.stringify(v, null, 2) + "\n```";
