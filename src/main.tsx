@@ -24,9 +24,6 @@ import {
   GripVertical,
   Trash2,
   Upload,
-  Monitor,
-  Moon,
-  Sun,
   Compass,
   Github,
   Undo2,
@@ -671,31 +668,6 @@ function load() {
     return { project: migrate(Glacier), raw };
   }
 }
-function SiteTheme() {
-  const [mode, setMode] = useState(
-    () => document.documentElement.style.colorScheme || "system",
-  );
-  const Icon = mode === "dark" ? Moon : mode === "light" ? Sun : Monitor;
-  return (
-    <Dropdown
-      label="Website theme"
-      icon={<Icon />}
-      options={["System", "Light", "Dark"]}
-      index={["system", "light", "dark"].indexOf(mode)}
-      set={(i) => {
-        const next = ["system", "light", "dark"][i];
-        document.documentElement.style.colorScheme =
-          next === "system" ? "" : next;
-        setMode(next);
-        try {
-          localStorage.setItem("shellcoat.siteTheme", next);
-        } catch {
-          /* Current page only. */
-        }
-      }}
-    />
-  );
-}
 function App() {
   const [initial] = useState(load);
   const [raw, recover] = useState(initial.raw);
@@ -1180,7 +1152,6 @@ function App() {
               Tour
               {!toured && <i className="new-dot" aria-label="New" />}
             </button>
-            <SiteTheme />
             <label className="import">
               <Upload />
               Import JSON

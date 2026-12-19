@@ -1,24 +1,24 @@
-/* Ink and ivory interface. Every color comes from these tokens. */
+/* Dark ink interface. Every color comes from these tokens. */
 :root {
-  --bg: light-dark(#f6f5f2, #111111);
-  --panel: light-dark(#ffffff, #1a1a1a);
-  --sunken: light-dark(#f0eeea, #141414);
-  --hover: light-dark(#eeece8, #262625);
-  --selected: light-dark(#f0eeea, #252524);
-  --line: light-dark(#e4e1dc, #2c2b2a);
-  --line-strong: light-dark(#cdc9c3, #464543);
-  --text: light-dark(#1d1c1b, #f2f1ed);
-  --muted: light-dark(#6a6763, #a29f99);
-  --icon: light-dark(#8a8681, #85827d);
-  --accent: light-dark(#1b1b1a, #f4f3ee);
-  --on-accent: light-dark(#ffffff, #181818);
-  --danger: light-dark(#b4382c, #ff8a7d);
-  --warn: light-dark(#fff3dc, #3d2e1a);
+  --bg: #111111;
+  --panel: #1a1a1a;
+  --sunken: #141414;
+  --hover: #262625;
+  --selected: #252524;
+  --line: #2c2b2a;
+  --line-strong: #464543;
+  --text: #f2f1ed;
+  --muted: #a29f99;
+  --icon: #85827d;
+  --accent: #f4f3ee;
+  --on-accent: #181818;
+  --danger: #ff8a7d;
+  --warn: #3d2e1a;
   --r-lg: 10px;
   --r-md: 6px;
   --r-sm: 4px;
   --control: 168px;
-  color-scheme: light dark;
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -134,7 +134,7 @@ svg {
   color: inherit;
 }
 .primary:hover {
-  background: light-dark(#3a3937, #d9d8d4);
+  background: #d9d8d4;
 }
 .danger:hover {
   color: var(--danger);
@@ -458,7 +458,7 @@ li i {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px light-dark(#0000001f, #ffffff26);
+  box-shadow: 0 0 0 1px #ffffff26;
   flex: none;
 }
 li em {
@@ -607,7 +607,7 @@ input[type="checkbox"] {
   width: 34px;
   height: 20px;
   border-radius: 10px;
-  background: light-dark(#cfccc7, #4a4947);
+  background: #4a4947;
   padding: 3px;
   margin: 0;
   transition: background 0.15s;
@@ -667,7 +667,7 @@ input:not([type="checkbox"]):before {
   align-items: center;
   border-radius: var(--r-md);
   padding: 44px 6%;
-  --dot: light-dark(#00000014, #ffffff12);
+  --dot: #ffffff12;
   background:
     radial-gradient(
       ellipse 70% 60% at 50% 100%,
