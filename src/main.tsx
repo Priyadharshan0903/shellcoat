@@ -56,6 +56,10 @@ import {
   create,
   layout,
   structural,
+  looks,
+  restyle,
+  lookOf,
+  type Look,
   kinds,
   labels,
   symbols,
@@ -968,7 +972,8 @@ function App() {
         enter: draft,
         body: (
           <p>
-            Palettes recolor the prompt without changing order or rules. Ghostty
+            <b>Look</b> switches punctuation, such as Plain (│ →) or Words (on
+            … ❯). Palettes recolor. Neither changes order or rules. Ghostty
             colors and font size sit under <b>Terminal settings</b>.
           </p>
         ),
@@ -1478,6 +1483,34 @@ function App() {
                     Reset
                   </button>
                 </div>
+                <p className="eyebrow sub" id="look-label">
+                  Look
+                </p>
+                <div
+                  className="themes looks"
+                  role="group"
+                  aria-labelledby="look-label"
+                >
+                  {(Object.keys(looks) as Look[]).map((l) => (
+                    <button
+                      key={l}
+                      aria-pressed={lookOf(t) === l}
+                      onClick={() => set(restyle(t, l))}
+                    >
+                      <span
+                        className="mini"
+                        style={{ background: t.background, color: t.path }}
+                      >
+                        ~/dev
+                        <span style={{ color: t.muted }}>
+                          {l === "words" ? " on main ❯" : " │ main →"}
+                        </span>
+                      </span>
+                      {looks[l]}
+                    </button>
+                  ))}
+                </div>
+                <p className="eyebrow sub">Palette</p>
                 <div className="themes">
                   {presets.map((p) => (
                     <button

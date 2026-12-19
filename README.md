@@ -36,7 +36,7 @@ Use **Add** in Prompt order to insert a component. Git markers land after your b
 
 The preview is a **pretend terminal you can type into**. Try `touch notes.md`, `git add .`, `git commit -m wip`, `false`, `sleep 5`, `go test ./...`, `git merge feature` or `ssh build-box` and watch the prompt react; `help` lists everything and ↑ recalls earlier commands. The chips under the terminal run suggestions for you, and **Restart session** starts over. Nothing runs on your computer: the terminal knows a fixed set of fictional commands and treats everything you type as text. Open **Set values directly** to change the path, branch, Git changes, exit code, duration or SSH by hand. None of this is exported.
 
-Appearance includes Glacier, Matcha and Ember. Ghostty colors, font size and cursor sit under **Terminal settings**. Selecting a palette updates normal component and terminal colors while keeping prompt behavior and font size. Drafts save locally when supported. The editor migrates the original shellcoat draft to shellcoat.v2 and leaves the old key intact. Export a JSON backup before moving the HTML file or switching browsers.
+Appearance has a **Look** and a **Palette**. Looks change punctuation only: **Plain** (`~/dev │ main* [1] →`) or **Words** (`~/dev on main * ✗ 1 ❯`, in the style of Starship). Palettes include Glacier, Matcha and Ember. Ghostty colors, font size and cursor sit under **Terminal settings**. Selecting a palette updates normal component and terminal colors while keeping prompt behavior and font size. Drafts save locally when supported. The editor migrates the original shellcoat draft to shellcoat.v2 and leaves the old key intact. Export a JSON backup before moving the HTML file or switching browsers.
 
 ## Export
 

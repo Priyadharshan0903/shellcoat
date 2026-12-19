@@ -417,3 +417,80 @@ export function layout(p: Project, ctx: Context) {
     hidden: c.hidden || where[i].note,
   }));
 }
+
+/**
+ * Looks change punctuation only: prefix, suffix and symbol text. Order,
+ * visibility, colors, weight, depth and thresholds stay as they are, the
+ * same promise palettes make for colors.
+ */
+export const looks = { plain: "Plain", words: "Words" };
+export type Look = keyof typeof looks;
+type Marks = { prefix: string; suffix: string; text?: string };
+const punctuation: Record<Look, Partial<Record<Kind, Marks>>> = {
+  plain: {
+    host: { prefix: "", suffix: ":" },
+    directory: { prefix: "", suffix: "" },
+    branch: { prefix: " │ ", suffix: "" },
+    dirty: { prefix: "", suffix: "", text: "*" },
+    staged: { prefix: "", suffix: "", text: "+" },
+    unstaged: { prefix: "", suffix: "", text: "!" },
+    untracked: { prefix: "", suffix: "", text: "?" },
+    conflicts: { prefix: "", suffix: "", text: "=" },
+    exit: { prefix: " [", suffix: "]" },
+    duration: { prefix: " ", suffix: "" },
+    symbol: { prefix: " ", suffix: " ", text: "→" },
+  },
+  words: {
+    host: { prefix: "", suffix: " in " },
+    directory: { prefix: "", suffix: "" },
+    branch: { prefix: " on ", suffix: "" },
+    dirty: { prefix: " ", suffix: "", text: "*" },
+    staged: { prefix: "", suffix: "", text: "+" },
+    unstaged: { prefix: "", suffix: "", text: "!" },
+    untracked: { prefix: "", suffix: "", text: "?" },
+    conflicts: { prefix: "", suffix: "", text: "=" },
+    exit: { prefix: " ✗ ", suffix: "" },
+    duration: { prefix: " took ", suffix: "" },
+    symbol: { prefix: " ", suffix: " ", text: "❯" },
+  },
+};
+export function restyle(p: Project, look: Look): Project {
+  const marks = punctuation[look];
+  return {
+    ...p,
+    components: p.components.map((c, i) => {
+      const m = marks[c.kind];
+      if (!m) return c;
+      const next = { ...c, prefix: m.prefix, suffix: m.suffix };
+      if (m.text !== undefined) next.text = m.text;
+      // Change markers right after the branch get one space in Words.
+      if (look === "words" && changes.includes(c.kind as Change)) {
+        const before = p.components
+          .slice(0, i)
+          .filter((x) => x.enabled)
+          .at(-1)?.kind;
+        if (before === "branch") next.prefix = " ";
+      }
+      // At the start of a line or of the right side, drop leading spaces.
+      const before = p.components
+        .slice(0, i)
+        .filter((x) => x.enabled)
+        .at(-1)?.kind;
+      if (!before || before === "newline" || before === "right")
+        next.prefix = next.prefix.trimStart();
+      return next;
+    }),
+  };
+}
+/** The look the draft currently matches exactly, if any. */
+export function lookOf(p: Project): Look | undefined {
+  return (Object.keys(looks) as Look[]).find((l) => {
+    const styled = restyle(p, l).components;
+    return p.components.every(
+      (c, i) =>
+        c.prefix === styled[i].prefix &&
+        c.suffix === styled[i].suffix &&
+        c.text === styled[i].text,
+    );
+  });
+}
