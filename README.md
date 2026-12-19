@@ -53,7 +53,7 @@ The editor runs in your browser. Your prompt, the pretend terminal and everythin
 
 The hosted site makes at most two network requests, and the offline file and local builds make none:
 
-- **Star count.** The menu bar asks the public GitHub API how many stars the repository has, at most once an hour.
+- **Star count.** The menu bar asks the public GitHub API how many stars the repository has: at most every ten minutes, and again right after a visitor clicks Star and returns to the tab.
 - **Visit count, if enabled.** When the site is built with a [GoatCounter](https://www.goatcounter.com) code, it counts page views and a few anonymous moments (copied the prompt, opened export, started the tour, clicked star). GoatCounter uses no cookies and does not track people across sites. Visitors with Do Not Track or Global Privacy Control turned on are not counted. The footer says so whenever counting is on.
 
 ## Development
